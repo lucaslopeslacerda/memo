@@ -1,0 +1,2042 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memo — cartões com repetição espaçada</title>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f4f3f0; --surface:#fcfcfb; --surface2:#efeee9; --line:#dedcd5;
+  --text:#0b0b0b; --text2:#52514e; --muted:#8a8984;
+  --accent:#2a78d6; --accent-ink:#fff;
+  --new:#2a78d6; --learn:#e34948; --review:#008300;
+  --again:#d03b3b; --hard:#7a7974; --good:#008300; --easy:#2a78d6;
+  --heat0:#ebeae5; --h1:#b7d3f6; --h2:#6da7ec; --h3:#2a78d6; --h4:#184f95;
+  --shadow:0 1px 2px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.05);
+  --card-size:22px;
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#121211; --surface:#1a1a19; --surface2:#242422; --line:#33332f;
+  --text:#f0efec; --text2:#c3c2b7; --muted:#8d8c84;
+  --accent:#3987e5; --accent-ink:#fff;
+  --new:#3987e5; --learn:#e66767; --review:#0ca30c;
+  --again:#e66767; --hard:#8d8c84; --good:#0ca30c; --easy:#3987e5;
+  --heat0:#2a2a27; --h1:#104281; --h2:#1c5cab; --h3:#3987e5; --h4:#86b6ef;
+  --shadow:0 1px 2px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--accent)}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:6px;padding:8px 14px;background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{font-weight:700;font-size:18px;margin-right:10px;display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none}
+.logo i{display:inline-block;width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--new),var(--review));position:relative}
+.logo i:after{content:"";position:absolute;inset:6px;border-radius:2px;background:var(--surface)}
+.nav{display:flex;gap:2px;flex-wrap:wrap}
+.nav button{background:none;border:0;padding:7px 11px;border-radius:8px;cursor:pointer;color:var(--text2)}
+.nav button:hover{background:var(--surface2)}
+.nav button.on{background:var(--surface2);color:var(--text);font-weight:600}
+.sync{margin-left:auto;font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.sync .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.sync.ok .dot{background:var(--review)} .sync.busy .dot{background:#eda100} .sync.err .dot{background:var(--again)}
+main{max-width:980px;margin:0 auto;padding:20px 14px 80px}
+h1{font-size:22px;margin:0 0 14px} h2{font-size:17px;margin:22px 0 10px} h3{font-size:15px;margin:16px 0 8px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:var(--shadow)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+.btn{border:1px solid var(--line);background:var(--surface);padding:8px 14px;border-radius:9px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--surface2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.danger{color:var(--again);border-color:color-mix(in srgb,var(--again) 45%,var(--line))}
+.btn.small{padding:4px 9px;font-size:13px;border-radius:7px}
+.btn.ghost{border-color:transparent;background:none}
+.btn:disabled{opacity:.5;cursor:default}
+input[type=text],input[type=number],input[type=search],select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+textarea{width:100%;resize:vertical;min-height:84px;line-height:1.45}
+label.f{display:block;font-size:13px;color:var(--text2);margin:10px 0 4px}
+.muted{color:var(--muted)} .small{font-size:13px}
+.n{color:var(--new)} .l{color:var(--learn)} .r{color:var(--review)}
+/* deck list */
+table.decks{width:100%;border-collapse:collapse}
+table.decks th{font-size:12.5px;font-weight:600;color:var(--text2);text-align:right;padding:6px 10px;border-bottom:1px solid var(--line)}
+table.decks th:first-child{text-align:left}
+table.decks td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+table.decks td:first-child{text-align:left}
+table.decks tr:last-child td{border-bottom:0}
+table.decks tr:hover td{background:var(--surface2)}
+.dname{cursor:pointer;font-weight:500}
+.dname:hover{text-decoration:underline}
+.tog{display:inline-block;width:18px;color:var(--muted);cursor:pointer;user-select:none}
+.zero{color:var(--muted);opacity:.5}
+/* study */
+.study-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.counts{font-variant-numeric:tabular-nums;font-weight:600;display:flex;gap:10px}
+.counts span.cur{text-decoration:underline;text-underline-offset:4px}
+.cardbox{background:var(--surface);border:1px solid var(--line);border-radius:14px;min-height:300px;padding:34px 28px;box-shadow:var(--shadow);font-size:var(--card-size);text-align:center;overflow-wrap:anywhere}
+.cardbox hr#answer{border:0;border-top:1px solid var(--line);margin:24px 0}
+.cardbox img{max-width:100%;height:auto;border-radius:6px}
+.cardbox table{margin:0 auto;border-collapse:collapse} .cardbox td,.cardbox th{border:1px solid var(--line);padding:4px 8px}
+.cardbox code,.prev code{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:.9em}
+.cardbox ul,.cardbox ol{text-align:left;display:inline-block;margin:6px 0}
+.cloze{font-weight:700;color:var(--accent)}
+.extra{border:0;border-top:1px dashed var(--line);margin:18px 0}
+.typein{margin-top:22px}
+.typein input{font-size:18px;width:min(420px,100%);text-align:center}
+.typed{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85em;margin-top:14px}
+.typed .ok{color:var(--review)} .typed .bad{color:var(--again);text-decoration:line-through}
+.answerbar{position:sticky;bottom:0;padding:14px 0 10px;background:linear-gradient(transparent,var(--bg) 30%);display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:6px}
+.ans{min-width:110px;padding:10px 16px;border-radius:11px;border:1px solid var(--line);background:var(--surface);cursor:pointer;text-align:center;box-shadow:var(--shadow)}
+.ans b{display:block;font-size:15px}
+.ans small{display:block;color:var(--muted);font-size:12px;margin-bottom:2px}
+.ans.a1 b{color:var(--again)} .ans.a2 b{color:var(--hard)} .ans.a3 b{color:var(--good)} .ans.a4 b{color:var(--easy)}
+.ans:hover{background:var(--surface2)}
+.ans.show{min-width:240px;font-weight:600}
+.tools{display:flex;justify-content:center;gap:4px;flex-wrap:wrap;margin-top:6px}
+.kbd{font-family:ui-monospace,monospace;font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 4px;color:var(--muted)}
+/* editor */
+.edgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:760px){.edgrid{grid-template-columns:1fr}}
+.tbar{display:flex;gap:2px;flex-wrap:wrap;margin-bottom:4px}
+.tbar button{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:2px 8px;font-size:13px;cursor:pointer;min-width:30px}
+.tbar button:hover{background:var(--surface2)}
+.prev{border:1px dashed var(--line);border-radius:10px;padding:14px;text-align:center;min-height:70px;font-size:17px;background:var(--surface);overflow-wrap:anywhere}
+.prev img{max-width:100%}
+.prevlabel{font-size:12px;color:var(--muted);margin:10px 0 4px}
+/* browse */
+.btable{width:100%;border-collapse:collapse;font-size:13.5px}
+.btable th{position:sticky;top:0;background:var(--surface);text-align:left;font-weight:600;color:var(--text2);padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.btable td{padding:6px 8px;border-bottom:1px solid var(--line);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btable tr{cursor:pointer}
+.btable tr:hover td{background:var(--surface2)}
+.btable tr.sel td{background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
+.btable tr.susp td{color:var(--muted);font-style:italic}
+.split{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:860px){.split{grid-template-columns:1fr}}
+.scroll{max-height:68vh;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.pill{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:99px;background:var(--surface2);color:var(--text2)}
+/* stats */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi .v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi .k{font-size:12.5px;color:var(--text2)}
+.chart{width:100%;height:auto;display:block}
+.chart text{fill:var(--text2);font-size:10px}
+.chart .grid{stroke:var(--line)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--text2);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.heat rect{rx:2px}
+.tip{position:fixed;pointer-events:none;background:var(--text);color:var(--bg);font-size:12px;padding:5px 8px;border-radius:6px;z-index:100;white-space:nowrap;display:none}
+/* modal + toast */
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-start;justify-content:center;z-index:50;padding:6vh 12px;overflow:auto}
+.modal{background:var(--surface);border:1px solid var(--line);border-radius:14px;width:min(560px,100%);box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.modal.wide{width:min(820px,100%)}
+.modal header{padding:14px 18px;font-weight:600;border-bottom:1px solid var(--line);display:flex;align-items:center}
+.modal header .x{margin-left:auto;cursor:pointer;color:var(--muted);border:0;background:none;font-size:20px;line-height:1}
+.modal .body{padding:16px 18px}
+.modal footer{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:6px;align-items:center}
+.toast{background:var(--text);color:var(--bg);padding:9px 16px;border-radius:10px;font-size:14px;box-shadow:var(--shadow);animation:tin .2s ease}
+@keyframes tin{from{opacity:0;transform:translateY(6px)}}
+.empty{text-align:center;padding:40px 16px}
+.empty .big{font-size:42px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+@media (max-width:600px){.grid2{grid-template-columns:1fr}}
+.menu{display:flex;flex-direction:column;gap:2px}
+.menu button{text-align:left;border:0;background:none;padding:9px 10px;border-radius:8px;cursor:pointer}
+.menu button:hover{background:var(--surface2)}
+.ailist{max-height:50vh;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.aiitem{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+.aiitem div{flex:1;font-size:14px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.loading{padding:80px 0;text-align:center;color:var(--muted)}
+.hint{font-size:12.5px;color:var(--muted);margin-top:6px}
+.occ{position:relative;display:inline-block;max-width:100%;line-height:0}
+.occ img{display:block;max-width:100%;height:auto;border-radius:6px}
+.ob{position:absolute;background:#f6d58e;border:1.5px solid #b98b2a;border-radius:3px}
+.ob.cur{background:#e66767;border-color:#a32d2d}
+.ob.rev{background:transparent;border:2.5px solid #e34948;box-shadow:0 0 0 2px rgba(255,255,255,.75)}
+.occed{position:relative;display:inline-block;max-width:100%;line-height:0;user-select:none;-webkit-user-select:none}
+.occed img{display:block;max-width:100%;pointer-events:none;border-radius:6px}
+.occlayer{position:absolute;inset:0;cursor:crosshair;touch-action:none}
+.occlayer .ob{opacity:.88;display:flex;align-items:center;justify-content:center;line-height:1;cursor:pointer}
+.occlayer .ob span{font-size:11px;font-weight:700;color:#5a3d00}
+.occlayer .ob.sel{outline:3px solid var(--accent);outline-offset:1px}
+.occempty{border:2px dashed var(--line);border-radius:10px;padding:26px;text-align:center;color:var(--muted);font-size:13.5px}
+.cardbox{touch-action:pan-y}
+.goal{height:8px;background:var(--surface2);border-radius:99px;overflow:hidden;flex:1;min-width:120px}
+.goal i{display:block;height:100%;background:var(--review);border-radius:99px}
+.swipehint{font-size:12px;color:var(--muted);text-align:center;margin-top:4px}
+.nav a.navlink{padding:7px 11px;border-radius:8px;color:var(--text2);text-decoration:none}
+.nav a.navlink:hover{background:var(--surface2)}
+.explain{text-align:left;font-size:15.5px;line-height:1.6}
+.explain ul{margin:6px 0 6px 18px;padding:0}
+@media (max-width:600px){
+  .answerbar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .ans{min-width:0;padding:10px 4px}.ans.show{grid-column:1/-1}
+  .cardbox{padding:24px 14px;min-height:240px}
+  main{padding:12px 10px 80px}.nav button,.nav a.navlink{padding:6px 8px}
+  #synctext{display:none}
+  .answerbar.two{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="logo" data-go="decks"><i></i>Memo</div>
+  <nav class="nav" id="nav">
+    <button data-go="decks">Baralhos</button>
+    <button data-go="add">Adicionar</button>
+    <button data-go="browse">Procurar</button>
+    <button data-go="stats">Estatísticas</button>
+    <button data-go="settings">Definições</button>
+    <a class="navlink" href="guia.html">Guia</a>
+  </nav>
+  <div class="sync" id="sync"><span class="dot"></span><span id="synctext">A iniciar…</span></div>
+</div>
+<main id="view"><div class="loading"><span class="spin"></span> A carregar os teus baralhos…</div></main>
+<div class="toasts" id="toasts"></div>
+<div class="tip" id="tip"></div>
+<input type="file" id="filepick" hidden>
+
+<script>
+'use strict';
+/* ============================ utilidades ============================ */
+const MIN = 60000, DAYMS = 86400000;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const clone = o => JSON.parse(JSON.stringify(o));
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const LS_DOCS = 'memo.v1.docs', LS_THEME = 'memo.theme', LS_UI = 'memo.ui';
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+let UI = {}; try { UI = JSON.parse(lsGet(LS_UI) || '{}') || {}; } catch (e) { UI = {}; }
+function saveUI() { lsSet(LS_UI, JSON.stringify(UI)); }
+
+const DEF_CONF = { newPerDay: 20, revPerDay: 200, steps: [1, 10], gradIvl: 1, easyIvl: 4, relearnSteps: [10],
+  lapseMult: 0, minIvl: 1, initEase: 2500, easyBonus: 1.3, hardMult: 1.2, ivlMod: 1, maxIvl: 36500, leech: 8, newOrder: 'added', algo: 'fsrs', retention: 0.9 };
+const DEF_SETTINGS = { rollover: 4, buryRelated: true, showIvl: true, theme: 'auto', cardSize: 22, learnAhead: 20, dailyGoal: 50, swipe: true };
+const TYPES = { basic: 'Básico', reversed: 'Básico e invertido', type: 'Escrever a resposta', cloze: 'Omissão de palavras (cloze)', occlusion: 'Oclusão de imagem' };
+
+/* ============================ estado ============================ */
+let S, IDX;
+function emptyState() {
+  return { decks: {}, notes: {}, cards: {}, media: {}, logs: {},
+    meta: { settings: {}, conf: {}, today: { day: -1, d: {}, x: {} }, pos: 1 } };
+}
+function resetIndexes() { IDX = { chunkOf: {}, members: {}, cardsOf: {}, sizes: {}, openChunk: null }; }
+S = emptyState(); resetIndexes();
+const settings = () => Object.assign({}, DEF_SETTINGS, S.meta.settings || {});
+
+/* ----- dias (com hora de mudança de dia, como no Anki) ----- */
+function dayOf(ms) {
+  const off = new Date(ms).getTimezoneOffset() * MIN;
+  return Math.floor((ms - off - settings().rollover * 3600000) / DAYMS);
+}
+const today = () => dayOf(Date.now());
+const dayKey = d => new Date(d * DAYMS).toISOString().slice(0, 10);
+const dayLabel = (d, opts = { day: 'numeric', month: 'short' }) => new Date(d * DAYMS).toLocaleDateString('pt-PT', Object.assign({ timeZone: 'UTC' }, opts));
+function endOfDayMs() { // próxima mudança de dia
+  const td = today(); let t = Date.now();
+  // procura (no máximo 26 h) o primeiro instante com dia diferente
+  let lo = t, hi = t + 26 * 3600000;
+  while (hi - lo > 1000) { const mid = (lo + hi) / 2; if (dayOf(mid) > td) hi = mid; else lo = mid; }
+  return hi;
+}
+function todayRec() {
+  const td = today();
+  if (S.meta.today.day !== td) { S.meta.today = { day: td, d: {}, x: {} }; }
+  return S.meta.today;
+}
+
+/* ----- baralhos ----- */
+function deckList() { return Object.values(S.decks).sort((a, b) => a.name.localeCompare(b.name, 'pt')); }
+function deckByName(name) { const n = norm(name); return Object.values(S.decks).find(d => norm(d.name) === n); }
+function ensureDeck(name) {
+  const parts = String(name || 'Predefinição').split('::').map(s => s.trim()).filter(Boolean);
+  if (!parts.length) parts.push('Predefinição');
+  let id = null;
+  for (let i = 1; i <= parts.length; i++) {
+    const nm = parts.slice(0, i).join('::');
+    let d = deckByName(nm);
+    if (!d) { d = { id: 'd' + uid(), name: nm, created: Date.now(), conf: null, desc: '' }; S.decks[d.id] = d; markDirty('decks'); }
+    id = d.id;
+  }
+  return id;
+}
+function descendants(id) {
+  const d = S.decks[id]; if (!d) return [];
+  const p = norm(d.name) + '::';
+  return Object.values(S.decks).filter(x => x.id === id || norm(x.name).startsWith(p)).map(x => x.id);
+}
+function ancestors(id) { // inclui o próprio, do mais fundo ao topo
+  const d = S.decks[id]; if (!d) return [];
+  const parts = d.name.split('::'); const out = [];
+  for (let i = parts.length; i >= 1; i--) { const x = deckByName(parts.slice(0, i).join('::')); if (x) out.push(x.id); }
+  return out;
+}
+const shortName = d => d.name.split('::').pop();
+const depth = d => d.name.split('::').length - 1;
+function confOf(deckId) {
+  const d = S.decks[deckId];
+  return Object.assign({}, DEF_CONF, S.meta.conf || {}, (d && d.conf) || {});
+}
+
+/* ----- notas e cartões ----- */
+function clozeOrds(text) {
+  const s = new Set(); const re = /\{\{c(\d+)::/g; let m;
+  while ((m = re.exec(text || ''))) s.add(parseInt(m[1], 10) - 1);
+  return [...s].filter(n => n >= 0).sort((a, b) => a - b);
+}
+function wantedOrds(note) {
+  if (note.type === 'reversed') return [0, 1];
+  if (note.type === 'cloze') { const o = clozeOrds(note.f[0]); return o.length ? o : [0]; }
+  if (note.type === 'occlusion') { const k = (note.occ || []).length; return k ? [...Array(k).keys()] : [0]; }
+  return [0];
+}
+function newCard(nid, ord) {
+  return { id: 'c' + uid(), nid, ord, s: 'new', due: S.meta.pos++, ivl: 0, ease: 0, step: 0, reps: 0, lapses: 0, susp: 0, bury: 0, last: 0, h: [] };
+}
+function syncCards(note) { // cria / remove cartões conforme o tipo
+  const want = wantedOrds(note);
+  const have = (IDX.cardsOf[note.id] || []).map(id => S.cards[id]).filter(Boolean);
+  const keep = [];
+  for (const c of have) { if (!want.includes(c.ord)) delete S.cards[c.id]; else keep.push(c.id); }
+  const ords = have.map(c => c.ord);
+  for (const o of want) if (!ords.includes(o)) { const c = newCard(note.id, o); S.cards[c.id] = c; keep.push(c.id); }
+  IDX.cardsOf[note.id] = keep;
+}
+function addNote({ did, type, f, tags, occ, occMode }) {
+  const note = { id: 'n' + uid(), did, type, f: [f[0] || '', f[1] || ''], tags: tags || [], c: Date.now(), m: Date.now() };
+  if (type === 'occlusion') { note.occ = occ || []; note.occMode = occMode || 'all'; }
+  S.notes[note.id] = note; IDX.cardsOf[note.id] = [];
+  assignChunk(note.id);
+  syncCards(note);
+  touchNote(note.id); markDirty('meta');
+  return note;
+}
+function updateNote(nid, patch) {
+  const n = S.notes[nid]; if (!n) return;
+  Object.assign(n, patch, { m: Date.now() });
+  syncCards(n); touchNote(nid);
+}
+function deleteNotes(nids) {
+  for (const nid of nids) {
+    const k = IDX.chunkOf[nid];
+    for (const cid of IDX.cardsOf[nid] || []) delete S.cards[cid];
+    for (const mid of mediaIn(S.notes[nid])) { /* mantém imagens partilhadas */ }
+    delete S.notes[nid]; delete IDX.cardsOf[nid]; delete IDX.chunkOf[nid];
+    if (k && IDX.members[k]) IDX.members[k].delete(nid);
+    markDirty(k);
+  }
+}
+function mediaIn(note) {
+  if (!note) return [];
+  const out = []; const re = /m:([a-z0-9]+)/g; let m;
+  for (const f of note.f) while ((m = re.exec(f))) out.push(m[1]);
+  return out;
+}
+function cardsOfNote(nid) { return (IDX.cardsOf[nid] || []).map(id => S.cards[id]).filter(Boolean); }
+function deckOfCard(c) { const n = S.notes[c.nid]; return n ? n.did : null; }
+
+/* ============================ armazenamento ============================ */
+/* Documentos: decks · meta · log_AAAA-MM · ch_<id> (blocos de notas+cartões) · m_<id> (imagens) */
+let DB = null, COLL = null, USERID = null, MODE = 'local', SAMPLE = null, DOWNLOADS = null;
+const dirty = new Set(), inflight = new Set(), lastJson = {};
+let flushTimer = null, flushing = false, failCount = 0, localUid = null;
+
+function assignChunk(nid) {
+  let k = IDX.openChunk;
+  if (!k || (IDX.sizes[k] || 0) > 140000) {
+    k = Object.keys(IDX.members).find(x => (IDX.sizes[x] || 0) < 100000) || ('ch_' + uid());
+    IDX.openChunk = k; IDX.sizes[k] = IDX.sizes[k] || 0;
+  }
+  IDX.chunkOf[nid] = k; (IDX.members[k] = IDX.members[k] || new Set()).add(nid);
+  IDX.sizes[k] += JSON.stringify(S.notes[nid] || {}).length + 260 * 2;
+  return k;
+}
+function touchNote(nid) { markDirty(IDX.chunkOf[nid]); }
+function touchCard(c) { touchNote(c.nid); }
+
+function docBody(id) {
+  if (id === 'decks') return { decks: S.decks };
+  if (id === 'meta') return S.meta;
+  if (id.startsWith('log_')) return S.logs[id.slice(4)] || null;
+  if (id.startsWith('ch_')) {
+    const set = IDX.members[id]; if (!set || !set.size) return null;
+    const notes = {}, cards = {};
+    for (const nid of set) { const n = S.notes[nid]; if (!n) continue; notes[nid] = n; for (const c of cardsOfNote(nid)) cards[c.id] = c; }
+    return Object.keys(notes).length ? { notes, cards } : null;
+  }
+  if (id.startsWith('m_')) { const d = S.media[id.slice(2)]; return d ? { d } : null; }
+  return null;
+}
+function allDocIds() {
+  return ['decks', 'meta', ...Object.keys(S.logs).map(k => 'log_' + k), ...Object.keys(IDX.members), ...Object.keys(S.media).map(k => 'm_' + k)];
+}
+function applyDoc(id, body) { // body null = removido
+  if (id === 'decks') { S.decks = (body && body.decks) || {}; return; }
+  if (id === 'meta') {
+    const m = body || {};
+    S.meta = { settings: m.settings || {}, conf: m.conf || {}, today: m.today || { day: -1, d: {}, x: {} }, pos: m.pos || 1 };
+    if (!S.meta.today.x) S.meta.today.x = {};
+    return;
+  }
+  if (id.startsWith('log_')) { if (body) S.logs[id.slice(4)] = body; else delete S.logs[id.slice(4)]; return; }
+  if (id.startsWith('m_')) { if (body) S.media[id.slice(2)] = body.d; else delete S.media[id.slice(2)]; return; }
+  if (id.startsWith('ch_')) {
+    const old = IDX.members[id];
+    if (old) for (const nid of old) { for (const cid of IDX.cardsOf[nid] || []) delete S.cards[cid]; delete S.notes[nid]; delete IDX.cardsOf[nid]; delete IDX.chunkOf[nid]; }
+    if (!body) { delete IDX.members[id]; delete IDX.sizes[id]; return; }
+    const set = new Set();
+    for (const [nid, n] of Object.entries(body.notes || {})) { S.notes[nid] = n; set.add(nid); IDX.chunkOf[nid] = id; IDX.cardsOf[nid] = []; }
+    for (const [cid, c] of Object.entries(body.cards || {})) { if (!S.notes[c.nid]) continue; S.cards[cid] = c; IDX.cardsOf[c.nid].push(cid); }
+    IDX.members[id] = set; IDX.sizes[id] = JSON.stringify(body).length;
+  }
+}
+function hydrate(docs) {
+  S = emptyState(); resetIndexes();
+  for (const k in lastJson) delete lastJson[k];
+  const order = Object.keys(docs).sort((a, b) => (a === 'meta' ? -1 : b === 'meta' ? 1 : 0));
+  for (const id of order) { applyDoc(id, docs[id]); lastJson[id] = JSON.stringify(docs[id]); }
+}
+function markDirty(id) { if (!id) return; dirty.add(id); scheduleFlush(); }
+function scheduleFlush(ms = 900) { clearTimeout(flushTimer); flushTimer = setTimeout(flush, ms); setSync('busy'); }
+
+function splitChunk(id) {
+  const arr = [...(IDX.members[id] || [])]; if (arr.length < 2) return false;
+  const nk = 'ch_' + uid(); IDX.members[nk] = new Set();
+  for (const nid of arr.slice(Math.floor(arr.length / 2))) { IDX.members[id].delete(nid); IDX.members[nk].add(nid); IDX.chunkOf[nid] = nk; }
+  IDX.sizes[nk] = 0; IDX.openChunk = nk; dirty.add(nk);
+  return true;
+}
+async function flush() {
+  if (flushing) { scheduleFlush(400); return; }
+  flushing = true;
+  let hadError = null;
+  try {
+    for (let guard = 0; guard < 200 && dirty.size; guard++) {
+      const id = dirty.values().next().value; dirty.delete(id);
+      let body = docBody(id), json = body ? JSON.stringify(body) : null;
+      if (json && id.startsWith('ch_')) {
+        while (json.length > 200000 && splitChunk(id)) { body = docBody(id); json = JSON.stringify(body); }
+        if (json.length > 250000) { toast('Uma nota é demasiado grande para guardar (imagens muito grandes?).'); continue; }
+      }
+      if (id.startsWith('ch_')) IDX.sizes[id] = json ? json.length : 0;
+      if (json === (lastJson[id] ?? null)) continue;
+      if (MODE === 'cloud' && COLL) {
+        inflight.add(id);
+        try {
+          await writeDoc(id, json);
+          if (json === null) delete lastJson[id]; else lastJson[id] = json;
+        } catch (e) {
+          hadError = e; dirty.add(id);
+          if (e && e.code === 'quota_exceeded') toast('O espaço de armazenamento está cheio. Apaga cartões ou imagens que não precisas.');
+          if (e && (e.code === 'revoked' || e.code === 'not_granted')) { goLocal('Ligação à conta perdida — a guardar só neste navegador.'); }
+          break;
+        } finally { inflight.delete(id); }
+      } else { if (json === null) delete lastJson[id]; else lastJson[id] = json; }
+    }
+  } finally { flushing = false; }
+  saveLocal();
+  if (hadError) { failCount++; setSync('err'); scheduleFlush(Math.min(60000, 3000 * failCount)); setSync('err'); return; }
+  failCount = 0;
+  if (dirty.size) scheduleFlush(300); else setSync(MODE === 'cloud' ? 'ok' : 'local');
+}
+async function writeDoc(id, json) {
+  const ref = COLL.doc(id);
+  const go = () => json === null ? ref.delete() : ref.set(JSON.parse(json));
+  try { await go(); }
+  catch (e) { if (e && e.code === 'unavailable') { await sleep(800 + Math.random() * 1200); await go(); } else throw e; }
+}
+function saveLocal() {
+  const docs = {};
+  for (const id of allDocIds()) { if (id.startsWith('m_')) continue; if (lastJson[id] != null) docs[id] = lastJson[id]; }
+  const pending = [...new Set([...dirty, ...inflight])];
+  // as alterações ainda não enviadas ficam com o conteúdo atual
+  for (const id of pending) { if (id.startsWith('m_')) continue; const b = docBody(id); docs[id] = b ? JSON.stringify(b) : null; }
+  const payload = '{"uid":' + JSON.stringify(USERID || localUid) + ',"mode":' + JSON.stringify(MODE) + ',"pending":' + JSON.stringify(pending) +
+    ',"docs":{' + Object.entries(docs).map(([k, v]) => JSON.stringify(k) + ':' + (v === null ? 'null' : v)).join(',') + '}}';
+  lsSet(LS_DOCS, payload);
+  // imagens em separado (podem não caber)
+  for (const mid of Object.keys(S.media)) { const k = 'memo.m.' + mid; if (lsGet(k) == null) lsSet(k, S.media[mid]); }
+}
+function readLocal() {
+  try {
+    const raw = lsGet(LS_DOCS); if (!raw) return null;
+    const o = JSON.parse(raw);
+    const docs = {};
+    for (const [k, v] of Object.entries(o.docs || {})) if (v !== null) docs[k] = v;
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i); if (k && k.startsWith('memo.m.')) docs['m_' + k.slice(7)] = { d: localStorage.getItem(k) };
+    }
+    return { uid: o.uid || null, mode: o.mode, pending: o.pending || [], docs };
+  } catch (e) { return null; }
+}
+function setSync(st) {
+  const el = $('#sync'), tx = $('#synctext'); if (!el) return;
+  el.className = 'sync ' + ({ ok: 'ok', busy: 'busy', err: 'err', local: '' }[st] || '');
+  const t = { ok: 'Guardado na conta', busy: 'A guardar…', err: 'Erro ao guardar — a tentar de novo', local: 'Guardado neste navegador' }[st];
+  if (st === 'busy' && MODE !== 'cloud') { tx.textContent = 'A guardar…'; return; }
+  tx.textContent = t || st;
+}
+function goLocal(msg) { MODE = 'local'; COLL = null; if (msg) toast(msg); setSync('local'); }
+
+async function boot() {
+  applyTheme();
+  const local = readLocal();
+  localUid = local && local.uid;
+  const inClaude = !!(window.claude && typeof window.claude.use === 'function');
+  if (inClaude) {
+    setSync('busy'); $('#synctext').textContent = 'A ligar à conta…';
+    try {
+      const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+      DB = db;
+      USERID = user ? await user.id() : null;
+    } catch (e) { DB = null; }
+    window.claude.use('sample').then(s => { SAMPLE = s; if (VIEW.name === 'add') render(); }).catch(() => {});
+    window.claude.use('downloads').then(d => { DOWNLOADS = d; }).catch(() => {});
+  }
+  if (DB && USERID) {
+    COLL = DB.collection('data/users/' + USERID);
+    let snap = null;
+    try {
+      snap = await Promise.race([COLL.get(), sleep(10000).then(() => { throw { code: 'timeout' }; })]);
+    } catch (e) { snap = null; }
+    if (snap) {
+      MODE = 'cloud';
+      const docs = {}; for (const d of snap.docs) if (d.exists) docs[d.id] = clone(d.data());
+      const sameUser = local && (!local.uid || local.uid === USERID);
+      if (snap.empty && sameUser && Object.keys(local.docs).length) {
+        // primeira vez na conta: envia o que já existia neste navegador
+        hydrate(local.docs); for (const k in lastJson) delete lastJson[k];
+        allDocIds().forEach(id => dirty.add(id)); scheduleFlush(50);
+      } else {
+        hydrate(docs);
+        if (sameUser && local.pending.length) { // alterações feitas offline
+          for (const id of local.pending) { if (local.docs[id] !== undefined) applyDoc(id, local.docs[id]); else applyDoc(id, null); dirty.add(id); }
+          scheduleFlush(50);
+        }
+        saveLocal();
+      }
+      setSync(dirty.size ? 'busy' : 'ok');
+      subscribeRemote();
+    } else {
+      if (local) hydrate(local.docs);
+      goLocal('Não foi possível ligar à conta — a usar a cópia deste navegador.');
+      if (local) for (const id of local.pending) dirty.add(id);
+    }
+  } else {
+    MODE = 'local';
+    if (local) hydrate(local.docs);
+    setSync('local');
+  }
+  rebuildAfterLoad();
+  applyTheme();
+  render();
+}
+function rebuildAfterLoad() {
+  // garante índices de cartões coerentes e um bloco aberto
+  let minK = null;
+  for (const k of Object.keys(IDX.members)) if ((IDX.sizes[k] || 0) < 140000 && (!minK || IDX.sizes[k] < IDX.sizes[minK])) minK = k;
+  IDX.openChunk = minK;
+}
+let remoteTimer = null;
+function subscribeRemote() {
+  if (!COLL) return;
+  COLL.onSnapshot(snap => {
+    let changed = false;
+    for (const ch of snap.docChanges()) {
+      const d = ch.doc, id = d.id;
+      if (d.metadata && d.metadata.hasPendingWrites) continue;
+      if (dirty.has(id) || inflight.has(id)) continue;
+      const json = ch.type === 'removed' ? null : JSON.stringify(d.data());
+      if (json === (lastJson[id] ?? null)) continue;
+      applyDoc(id, json === null ? null : JSON.parse(json));
+      if (json === null) delete lastJson[id]; else lastJson[id] = json;
+      changed = true;
+    }
+    if (changed) { clearTimeout(remoteTimer); remoteTimer = setTimeout(() => { saveLocal(); if (['decks', 'overview', 'stats'].includes(VIEW.name)) render(); }, 300); }
+  }, err => { /* listener terminado; continua a funcionar com escritas */ });
+}
+window.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && dirty.size) { clearTimeout(flushTimer); flush(); } });
+
+/* ============================ agendador (SM-2 estilo Anki) ============================ */
+function fuzzIvl(ivl) {
+  if (ivl < 3) return ivl;
+  const f = ivl < 7 ? 1 : Math.max(1, Math.round(ivl * 0.05));
+  return Math.max(2, ivl + Math.round((Math.random() * 2 - 1) * f));
+}
+/* ---- FSRS-5 (o algoritmo moderno, mais preciso que o SM-2) ---- */
+const FW = [0.40255, 1.18385, 3.173, 15.69105, 7.1949, 0.5345, 1.4604, 0.0046, 1.54575, 0.1192, 1.01925, 1.9395, 0.11, 0.29605, 2.2698, 0.2315, 2.9898, 0.51655, 0.6621];
+const F_DECAY = -0.5, F_FACTOR = 19 / 81;
+const fsR = (t, s) => Math.pow(1 + F_FACTOR * t / s, F_DECAY);
+const fsIvl = (s, r, maxI) => Math.min(maxI, Math.max(1, Math.round(s / F_FACTOR * (Math.pow(r, 1 / F_DECAY) - 1))));
+const clampD = d => Math.min(10, Math.max(1, d));
+const fsD0 = g => clampD(FW[4] - Math.exp(FW[5] * (g - 1)) + 1);
+const fsNextD = (d, g) => { const d1 = d - FW[6] * (g - 3) * (10 - d) / 9; return clampD(FW[7] * fsD0(4) + (1 - FW[7]) * d1); };
+const fsRecall = (d, s, r, g) => s * (1 + Math.exp(FW[8]) * (11 - d) * Math.pow(s, -FW[9]) * (Math.exp(FW[10] * (1 - r)) - 1) * (g === 2 ? FW[15] : 1) * (g === 4 ? FW[16] : 1));
+const fsForget = (d, s, r) => Math.min(s, FW[11] * Math.pow(d, -FW[12]) * (Math.pow(s + 1, FW[13]) - 1) * Math.exp(FW[14] * (1 - r)));
+const fsShort = (s, g) => Math.max(0.1, s * Math.exp(FW[17] * (g - 3 + FW[18])));
+function fsMigrate(c) { if (c.s !== 'new' && !(c.fs > 0)) { c.fs = Math.max(0.5, c.ivl || 1); c.fd = clampD(10 - ((c.ease || 2500) - 1300) / 2200 * 9); } }
+function elapsedDays(c, td) { return c.last ? Math.max(0, td - dayOf(c.last)) : Math.max(0, td - (c.due - (c.ivl || 0))); }
+function retrievability(c, now = Date.now()) { if (c.s === 'new' || !(c.fs > 0)) return null; return fsR(elapsedDays(c, dayOf(now)), c.fs); }
+function scheduleFSRS(c0, ease, conf, now, fz) {
+  const c = Object.assign({}, c0); const td = dayOf(now);
+  const ret = Math.min(0.99, Math.max(0.7, conf.retention || 0.9));
+  fsMigrate(c);
+  const elapsed = elapsedDays(c, td);
+  c.reps = (c.reps || 0) + 1; c.last = now;
+  const ivlOf = s => fsIvl(s, ret, conf.maxIvl);
+  if (c.s === 'review') {
+    const r = fsR(elapsed, c.fs), d = c.fd, s = c.fs;
+    if (ease === 1) {
+      c.lapses = (c.lapses || 0) + 1;
+      c.fs = elapsed === 0 ? fsShort(s, 1) : fsForget(d, s, r); c.fd = fsNextD(d, 1);
+      c.ivl = Math.max(1, ivlOf(c.fs));
+      const steps = conf.relearnSteps.filter(x => x > 0);
+      if (steps.length) { c.s = 'relearn'; c.step = 0; c.due = now + steps[0] * MIN; } else { c.due = td + c.ivl; }
+      return c;
+    }
+    const st = g => elapsed === 0 ? fsShort(s, g) : fsRecall(d, s, r, g);
+    const sH = st(2), sG = st(3), sE = st(4);
+    let iH = ivlOf(sH), iG = ivlOf(sG), iE = ivlOf(sE);
+    iH = Math.min(iH, iG); iG = Math.max(iG, iH + 1); iE = Math.max(iE, iG + 1);
+    let n = ease === 2 ? iH : ease === 3 ? iG : iE;
+    c.fs = ease === 2 ? sH : ease === 3 ? sG : sE; c.fd = fsNextD(d, ease);
+    n = Math.min(conf.maxIvl, fz ? fuzzIvl(n) : n);
+    c.ivl = n; c.due = td + n; return c;
+  }
+  // novos, aprendizagem e reaprendizagem: passos curtos
+  if (c.s === 'new') { c.fs = FW[ease - 1]; c.fd = fsD0(ease); c.s = 'learn'; c.step = 0; }
+  else { c.fs = fsShort(c.fs, ease); c.fd = fsNextD(c.fd, ease); }
+  const relearn = c.s === 'relearn';
+  const steps = (relearn ? conf.relearnSteps : conf.steps).filter(x => x > 0);
+  const graduate = () => { let i = ivlOf(c.fs); if (fz) i = fuzzIvl(i); c.s = 'review'; c.ivl = i; c.due = td + i; c.step = 0; };
+  if (ease === 1) { c.step = 0; if (steps.length) c.due = now + steps[0] * MIN; else graduate(); }
+  else if (ease === 2) {
+    if (!steps.length) graduate();
+    else { const i = Math.min(c.step, steps.length - 1); let dd = steps[i]; if (i === 0) dd = steps.length > 1 ? (steps[0] + steps[1]) / 2 : Math.min(steps[0] * 1.5, steps[0] + 1440); c.due = now + dd * MIN; }
+  } else if (ease === 3) { c.step = (c.step || 0) + 1; if (c.step >= steps.length) graduate(); else c.due = now + steps[c.step] * MIN; }
+  else graduate();
+  return c;
+}
+function schedule(c0, ease, conf, now, fz) {
+  if (conf.algo === 'fsrs') return scheduleFSRS(c0, ease, conf, now, fz);
+  const c = Object.assign({}, c0); const td = dayOf(now);
+  c.reps = (c.reps || 0) + 1; c.last = now;
+  if (c.s === 'new' || c.s === 'learn' || c.s === 'relearn') {
+    const relearn = c.s === 'relearn';
+    const steps = (relearn ? conf.relearnSteps : conf.steps).filter(x => x > 0);
+    if (c.s === 'new') { c.s = 'learn'; c.step = 0; c.ease = conf.initEase; }
+    const graduate = ivl => { ivl = Math.min(conf.maxIvl, Math.max(1, Math.round(ivl))); c.s = 'review'; c.ivl = fz ? fuzzIvl(ivl) : ivl; c.due = td + c.ivl; c.step = 0; };
+    if (ease === 1) {
+      c.step = 0;
+      if (steps.length) c.due = now + steps[0] * MIN; else graduate(relearn ? Math.max(conf.minIvl, c.ivl) : conf.gradIvl);
+    } else if (ease === 2) {
+      if (!steps.length) graduate(relearn ? Math.max(conf.minIvl, c.ivl) : conf.gradIvl);
+      else {
+        const i = Math.min(c.step, steps.length - 1);
+        let d = steps[i];
+        if (i === 0) d = steps.length > 1 ? (steps[0] + steps[1]) / 2 : Math.min(steps[0] * 1.5, steps[0] + 1440);
+        c.due = now + d * MIN;
+      }
+    } else if (ease === 3) {
+      c.step = (c.step || 0) + 1;
+      if (c.step >= steps.length) graduate(relearn ? Math.max(conf.minIvl, c.ivl) : conf.gradIvl);
+      else c.due = now + steps[c.step] * MIN;
+    } else {
+      graduate(relearn ? Math.max(conf.minIvl, c.ivl) + 1 : conf.easyIvl);
+    }
+    return c;
+  }
+  // revisão
+  const delay = Math.max(0, td - c.due), ivl = Math.max(1, c.ivl), ef = (c.ease || conf.initEase) / 1000;
+  if (ease === 1) {
+    c.lapses = (c.lapses || 0) + 1; c.ease = Math.max(1300, (c.ease || conf.initEase) - 200);
+    c.ivl = Math.max(conf.minIvl, Math.round(ivl * conf.lapseMult));
+    const steps = conf.relearnSteps.filter(x => x > 0);
+    if (steps.length) { c.s = 'relearn'; c.step = 0; c.due = now + steps[0] * MIN; } else { c.due = td + c.ivl; }
+    return c;
+  }
+  const hard = Math.max(ivl + 1, Math.round(ivl * conf.hardMult * conf.ivlMod));
+  const good = Math.max(hard + 1, Math.round((ivl + delay / 2) * ef * conf.ivlMod));
+  const easy = Math.max(good + 1, Math.round((ivl + delay) * ef * conf.easyBonus * conf.ivlMod));
+  let n = ease === 2 ? hard : ease === 3 ? good : easy;
+  if (ease === 2) c.ease = Math.max(1300, c.ease - 150);
+  if (ease === 4) c.ease = c.ease + 150;
+  n = Math.min(conf.maxIvl, fz ? fuzzIvl(n) : n);
+  c.ivl = n; c.due = td + n;
+  return c;
+}
+function fmtIvlDays(d) {
+  if (d < 1) return '<1d';
+  if (d < 30) return d + 'd';
+  if (d < 365) return (d / 30).toFixed(1).replace('.', ',').replace(',0', '') + 'm';
+  return (d / 365).toFixed(1).replace('.', ',').replace(',0', '') + 'a';
+}
+function fmtMin(m) {
+  if (m < 1) return '<1min'; if (m < 60) return Math.round(m) + 'min';
+  if (m < 1440) return (m / 60).toFixed(m < 600 ? 1 : 0).replace('.', ',').replace(',0', '') + 'h';
+  return fmtIvlDays(Math.round(m / 1440));
+}
+function previewLabel(c, ease) {
+  const now = Date.now(); const n = schedule(c, ease, confOf(deckOfCard(c)), now, false);
+  if (n.s === 'learn' || n.s === 'relearn') return fmtMin((n.due - now) / MIN);
+  return fmtIvlDays(n.ivl);
+}
+
+/* ----- filas de estudo com limites diários ----- */
+function limitOf(deckId, kind) {
+  const cf = confOf(deckId); const t = todayRec();
+  const extra = (t.x[deckId] && t.x[deckId][kind]) || 0;
+  return (kind === 'n' ? cf.newPerDay : cf.revPerDay) + extra;
+}
+function doneOf(deckId, kind) { const t = todayRec(); return (t.d[deckId] && t.d[deckId][kind]) || 0; }
+function buildQueue(rootId, opts = {}) {
+  const ids = new Set(descendants(rootId)); const td = today(); const now = Date.now();
+  const learn = [], review = [], fresh = [];
+  for (const c of Object.values(S.cards)) {
+    const did = deckOfCard(c); if (!ids.has(did) || c.susp || c.bury === td) continue;
+    if (c.s === 'learn' || c.s === 'relearn') learn.push(c);
+    else if (c.s === 'review') { if (c.due <= td) review.push(c); }
+    else if (c.s === 'new') fresh.push(c);
+  }
+  learn.sort((a, b) => a.due - b.due);
+  review.sort((a, b) => a.due - b.due || (a.id < b.id ? -1 : 1));
+  const order = confOf(rootId).newOrder;
+  if (order === 'random') fresh.sort((a, b) => hashStr(a.nid) - hashStr(b.nid) || a.ord - b.ord); else fresh.sort((a, b) => a.due - b.due);
+  // limites: o cartão conta para o seu baralho e todos os de cima até ao escolhido
+  const used = {};
+  const chainOf = {};
+  const chain = did => chainOf[did] || (chainOf[did] = ancestors(did).filter(x => ids.has(x)));
+  const take = (list, kind) => {
+    const out = [];
+    for (const c of list) {
+      const ch = chain(deckOfCard(c));
+      if (ch.every(d => doneOf(d, kind) + ((used[d] && used[d][kind]) || 0) < limitOf(d, kind))) {
+        out.push(c); for (const d of ch) { used[d] = used[d] || { n: 0, r: 0 }; used[d][kind]++; }
+      }
+    }
+    return out;
+  };
+  const rv = take(review, 'r'), nw = take(fresh, 'n');
+  const eod = endOfDayMs();
+  const learnToday = learn.filter(c => c.due < eod);
+  return { learn: learnToday, review: rv, fresh: nw, now };
+}
+function hashStr(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; }
+function countsFor(deckId) { const q = buildQueue(deckId); return { n: q.fresh.length, l: q.learn.length, r: q.review.length }; }
+
+/* ============================ formatação dos cartões ============================ */
+const ALLOWED = new Set('B STRONG I EM U S STRIKE BR DIV P SPAN UL OL LI SUB SUP CODE PRE TABLE THEAD TBODY TR TD TH HR IMG H1 H2 H3 H4 BLOCKQUOTE FONT SMALL BIG MARK'.split(' '));
+const DROP = new Set('SCRIPT STYLE IFRAME OBJECT EMBED LINK META TITLE SVG MATH NOSCRIPT TEMPLATE FORM INPUT BUTTON TEXTAREA SELECT AUDIO VIDEO'.split(' '));
+const OKCLASS = new Set(['cloze', 'extra', 'ok', 'bad']);
+function sanitize(html) {
+  const t = document.createElement('template'); t.innerHTML = html;
+  const walk = node => {
+    for (const el of [...node.children]) {
+      if (DROP.has(el.tagName)) { el.remove(); continue; }
+      walk(el);
+      if (!ALLOWED.has(el.tagName)) { el.replaceWith(...el.childNodes); continue; }
+      for (const a of [...el.attributes]) {
+        const n = a.name.toLowerCase();
+        if (el.tagName === 'IMG' && n === 'src' && /^data:image\/(png|jpe?g|gif|webp|svg\+xml);/i.test(a.value) && !/^data:image\/svg/i.test(a.value)) continue;
+        if (n === 'class') { const v = a.value.split(/\s+/).filter(x => OKCLASS.has(x)).join(' '); if (v) { el.setAttribute('class', v); continue; } }
+        el.removeAttribute(a.name);
+      }
+      if (el.tagName === 'IMG' && !el.getAttribute('src')) el.replaceWith(document.createTextNode('[imagem]'));
+    }
+  };
+  walk(t.content);
+  return t.innerHTML;
+}
+const MATH_RE = /\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$(?=\S)[^$\n]+?\$/g;
+function fmt(text, cz) {
+  let s = String(text || '');
+  s = s.replace(/\[sound:[^\]]*\]/g, '');
+  const isHtml = /<\/?(b|i|u|br|div|p|span|ul|ol|li|sub|sup|img|table|code|pre|strong|em|font|hr)\b[^>]*>/i.test(s);
+  const maths = [];
+  s = s.replace(MATH_RE, m => { maths.push(m); return '' + (maths.length - 1) + ''; });
+  if (!isHtml) {
+    s = esc(s);
+    s = s.replace(/^(?:[-•] .*(?:\n|$))+/gm, blk => '<ul>' + blk.trim().split('\n').map(l => '<li>' + l.replace(/^[-•] /, '') + '</li>').join('') + '</ul>');
+    s = s.replace(/\n/g, '<br>');
+  } else if (!/<(br|div|p|li|tr)\b/i.test(s)) s = s.replace(/\n/g, '<br>');
+  s = s.replace(/`([^`\n]+)`/g, '<code>$1</code>')
+       .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
+       .replace(/__([^_\n]+)__/g, '<u>$1</u>')
+       .replace(/(^|[^*\w])\*([^*\n]+)\*(?!\*)/g, '$1<i>$2</i>');
+  if (cz) {
+    s = s.replace(/\{\{c(\d+)::([\s\S]*?)(?:::([\s\S]*?))?\}\}/g, (m, n, ans, hint) => {
+      if (parseInt(n, 10) !== cz.n) return ans;
+      if (cz.reveal) return '<span class="cloze">' + ans + '</span>';
+      return '<span class="cloze">[' + (hint ? hint : '…') + ']</span>';
+    });
+  } else s = s.replace(/\{\{c\d+::([\s\S]*?)(?:::[\s\S]*?)?\}\}/g, '$1');
+  s = s.replace(/!\[[^\]]*\]\(m:([a-z0-9]+)\)/g, (m, id) => S.media[id] ? '<img src="' + S.media[id] + '">' : '[imagem em falta]');
+  s = s.replace(/<img([^>]*?)src=["']?m:([a-z0-9]+)["']?([^>]*)>/gi, (m, a, id) => S.media[id] ? '<img src="' + S.media[id] + '">' : '');
+  s = s.replace(/(\d+)/g, (m, i) => isHtml ? maths[+i] : esc(maths[+i]));
+  return sanitize(s);
+}
+function boxStyle(b) { return `left:${(b.x * 100).toFixed(2)}%;top:${(b.y * 100).toFixed(2)}%;width:${(b.w * 100).toFixed(2)}%;height:${(b.h * 100).toFixed(2)}%`; }
+function occHTML(n, ord, reveal) {
+  const id = ((n.f[0] || '').match(/m:([a-z0-9]+)/) || [])[1]; const src = id && S.media[id];
+  if (!src) return '<p class="muted">[imagem em falta]</p>';
+  const boxes = (n.occ || []).map((b, i) => {
+    const cur = i === ord;
+    if (cur) return `<div class="ob ${reveal ? 'rev' : 'cur'}" style="${boxStyle(b)}"></div>`;
+    if (n.occMode === 'one' || reveal && n.occMode === 'none') return '';
+    return `<div class="ob" style="${boxStyle(b)}"></div>`;
+  }).join('');
+  return `<div class="occ"><img src="${esc(src)}" alt="">${boxes}</div>`;
+}
+function sides(card) {
+  const n = S.notes[card.nid]; if (!n) return { q: '', a: '' };
+  const [f0, f1] = n.f;
+  if (n.type === 'occlusion') return { q: occHTML(n, card.ord, false), a: occHTML(n, card.ord, true) + (f1 && f1.trim() ? '<hr class="extra">' + fmt(f1) : ''), aOnly: true };
+  if (n.type === 'cloze') {
+    const q = fmt(f0, { n: card.ord + 1, reveal: false });
+    const a = fmt(f0, { n: card.ord + 1, reveal: true }) + (f1 && f1.trim() ? '<hr class="extra">' + fmt(f1) : '');
+    return { q, a, aOnly: true };
+  }
+  if (n.type === 'reversed' && card.ord === 1) return { q: fmt(f1), a: fmt(f0) };
+  return { q: fmt(f0), a: fmt(f1) };
+}
+function plain(text, max = 90) {
+  const d = document.createElement('div');
+  d.innerHTML = sanitize(String(text || '').replace(/\{\{c\d+::([\s\S]*?)(?:::[\s\S]*?)?\}\}/g, '$1').replace(/!\[[^\]]*\]\(m:[a-z0-9]+\)/g, '[imagem]').replace(/<img[^>]*>/gi, '[imagem]').replace(/<br\s*\/?>|<\/div>|<\/p>/gi, ' '));
+  const t = d.textContent.replace(/\*\*|__|`/g, '').replace(/\s+/g, ' ').trim();
+  return t.length > max ? t.slice(0, max - 1) + '…' : t;
+}
+let mjLoading = null;
+function loadMathJax() {
+  if (window.MathJax && window.MathJax.typesetPromise) return Promise.resolve();
+  if (mjLoading) return mjLoading;
+  window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }, svg: { fontCache: 'global' }, startup: { typeset: false } };
+  mjLoading = new Promise((res, rej) => {
+    const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js'; sc.async = true;
+    sc.onload = () => { (window.MathJax.startup && window.MathJax.startup.promise ? window.MathJax.startup.promise : Promise.resolve()).then(res, res); };
+    sc.onerror = () => { mjLoading = null; rej(new Error('MathJax')); };
+    document.head.appendChild(sc);
+  });
+  return mjLoading;
+}
+async function typeset(el) {
+  if (!el || !/\$|\\\(|\\\[/.test(el.textContent)) return;
+  try { await loadMathJax(); if (window.MathJax.typesetClear) window.MathJax.typesetClear([el]); await window.MathJax.typesetPromise([el]); } catch (e) { }
+}
+
+/* ============================ interface base ============================ */
+let VIEW = { name: 'decks' };
+function go(name, args = {}) { VIEW = Object.assign({ name }, args); render(); window.scrollTo(0, 0); }
+function render() {
+  $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.go === VIEW.name || (VIEW.name === 'overview' && b.dataset.go === 'decks') || ((VIEW.name === 'study' || VIEW.name === 'cram') && b.dataset.go === 'decks')));
+  const v = $('#view');
+  stopStudyTimers();
+  ({ decks: viewDecks, overview: viewOverview, study: viewStudy, cram: viewCram, add: viewAdd, browse: viewBrowse, stats: viewStats, settings: viewSettings }[VIEW.name] || viewDecks)(v);
+}
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-go]'); if (g && !e.target.closest('.veil')) { go(g.dataset.go); }
+});
+function toast(msg, ms = 2600) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; $('#toasts').appendChild(t);
+  setTimeout(() => t.remove(), ms);
+}
+function modal({ title, body, actions = [], wide = false, onClose }) {
+  const veil = document.createElement('div'); veil.className = 'veil';
+  veil.innerHTML = `<div class="modal ${wide ? 'wide' : ''}" role="dialog"><header><span>${esc(title)}</span><button class="x" aria-label="Fechar">×</button></header><div class="body"></div>${actions.length ? '<footer></footer>' : ''}</div>`;
+  const bodyEl = $('.body', veil);
+  if (typeof body === 'string') bodyEl.innerHTML = body; else if (body) bodyEl.appendChild(body);
+  const close = () => { veil.remove(); document.removeEventListener('keydown', onKey, true); onClose && onClose(); };
+  const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+  document.addEventListener('keydown', onKey, true);
+  $('.x', veil).onclick = close;
+  veil.addEventListener('mousedown', e => { if (e.target === veil) close(); });
+  const ft = $('footer', veil);
+  for (const a of actions) {
+    const b = document.createElement('button'); b.className = 'btn ' + (a.kind || ''); b.textContent = a.label;
+    b.onclick = async () => { const r = a.onClick ? await a.onClick(bodyEl, b) : undefined; if (r !== false) close(); };
+    ft.appendChild(b);
+  }
+  document.body.appendChild(veil);
+  const f = $('input,textarea,select', bodyEl); if (f) setTimeout(() => f.focus(), 30);
+  return { el: veil, body: bodyEl, close };
+}
+function confirmBox(msg, ok = 'Confirmar', danger = false) {
+  return new Promise(res => {
+    let done = false;
+    modal({ title: 'Confirmar', body: `<p style="margin:0">${msg}</p>`, onClose: () => { if (!done) res(false); },
+      actions: [{ label: 'Cancelar', onClick: () => { done = true; res(false); } }, { label: ok, kind: danger ? 'danger' : 'primary', onClick: () => { done = true; res(true); } }] });
+  });
+}
+function promptBox(title, label, value = '', ok = 'Guardar') {
+  return new Promise(res => {
+    let done = false;
+    const m = modal({ title, body: `<label class="f">${esc(label)}</label><input type="text" style="width:100%" value="${esc(value)}">`, onClose: () => { if (!done) res(null); },
+      actions: [{ label: 'Cancelar', onClick: () => { done = true; res(null); } }, { label: ok, kind: 'primary', onClick: b => { done = true; res($('input', b).value.trim()); } }] });
+    $('input', m.body).addEventListener('keydown', e => { if (e.key === 'Enter') { done = true; res(e.target.value.trim()); m.close(); } });
+  });
+}
+function applyTheme() {
+  const t = (S && S.meta && S.meta.settings && S.meta.settings.theme) || lsGet(LS_THEME) || 'auto';
+  const dark = t === 'dark' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.documentElement.style.setProperty('--card-size', (settings().cardSize || 22) + 'px');
+}
+if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+function deckOptions(sel, { all = false, allLabel = 'Todos os baralhos' } = {}) {
+  return (all ? `<option value="">${esc(allLabel)}</option>` : '') + deckList().map(d => `<option value="${d.id}" ${d.id === sel ? 'selected' : ''}>${'  '.repeat(depth(d))}${esc(shortName(d))}</option>`).join('');
+}
+const tip = $('#tip');
+document.addEventListener('mousemove', e => {
+  const t = e.target.closest && e.target.closest('[data-tip]');
+  if (!t) { tip.style.display = 'none'; return; }
+  tip.textContent = t.dataset.tip; tip.style.display = 'block';
+  const x = Math.min(window.innerWidth - tip.offsetWidth - 8, e.clientX + 12);
+  tip.style.left = x + 'px'; tip.style.top = (e.clientY - 34) + 'px';
+});
+
+/* ============================ ecrã: baralhos ============================ */
+function viewDecks(v) {
+  const decks = deckList();
+  if (!decks.length) {
+    v.innerHTML = `<div class="panel empty"><div class="big">🗂️</div><h1>Bem-vindo ao Memo</h1>
+      <p class="muted" style="max-width:520px;margin:0 auto 18px">Cartões de memorização com repetição espaçada, como no Anki: estudas o cartão, dizes se te lembraste, e o Memo marca a próxima revisão para o momento certo.</p>
+      <div class="row" style="justify-content:center"><button class="btn primary" id="mk">Criar baralho</button><button class="btn" id="ex">Experimentar com um baralho de exemplo</button><button class="btn" id="im">Importar (Anki, CSV…)</button></div></div>`;
+    $('#mk', v).onclick = createDeckDlg; $('#ex', v).onclick = makeExample; $('#im', v).onclick = importDlg;
+    return;
+  }
+  const collapsed = UI.collapsed || {};
+  const visible = decks.filter(d => { const a = ancestors(d.id).slice(1); return !a.some(x => collapsed[x]); });
+  const rows = visible.map(d => {
+    const c = countsFor(d.id); const hasKids = decks.some(x => x.name.startsWith(d.name + '::'));
+    const num = (x, cls) => `<span class="${x ? cls : 'zero'}">${x}</span>`;
+    return `<tr data-id="${d.id}"><td><span style="display:inline-block;width:${depth(d) * 20}px"></span><span class="tog" data-tog="${d.id}">${hasKids ? (collapsed[d.id] ? '▸' : '▾') : ''}</span><span class="dname" data-open="${d.id}">${esc(shortName(d))}</span></td>
+      <td>${num(c.n, 'n')}</td><td>${num(c.l, 'l')}</td><td>${num(c.r, 'r')}</td><td style="width:40px"><button class="btn small ghost" data-gear="${d.id}" aria-label="Opções">⚙︎</button></td></tr>`;
+  }).join('');
+  const t = statsToday();
+  v.innerHTML = `<div class="row" style="margin-bottom:12px"><h1 style="margin:0" class="grow">Baralhos</h1>
+      <button class="btn" id="im">Importar</button><button class="btn" id="mk">Criar baralho</button><button class="btn primary" data-go="add">+ Adicionar cartões</button></div>
+    <div class="panel" style="padding:6px 6px"><table class="decks"><thead><tr><th>Baralho</th><th>Novos</th><th>Aprender</th><th>Rever</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="row small" style="margin-top:14px"><span class="muted">Meta de hoje</span><div class="goal"><i style="width:${Math.min(100, Math.round(100 * t.n / Math.max(1, settings().dailyGoal)))}%"></i></div><b>${t.n}/${settings().dailyGoal}</b>${t.n >= settings().dailyGoal ? ' ✅' : ''}</div>
+    <p class="muted small" style="text-align:center;margin-top:8px">${t.n ? `Hoje estudaste <b>${t.n}</b> ${t.n === 1 ? 'cartão' : 'cartões'} em <b>${fmtDur(t.t)}</b>.` : 'Ainda não estudaste hoje.'} ${streak() ? `Sequência: <b>${streak()} ${streak() === 1 ? 'dia' : 'dias'}</b> 🔥` : ''}</p>
+    <div class="panel" style="margin-top:12px"><div class="row" style="margin-bottom:8px"><b class="grow">Últimos 6 meses</b><span class="muted small">revisões por dia</span></div>${heatmap(182)}</div>`;
+  $('#mk', v).onclick = createDeckDlg; $('#im', v).onclick = importDlg;
+  $$('[data-open]', v).forEach(el => el.onclick = () => go('overview', { deck: el.dataset.open }));
+  $$('[data-tog]', v).forEach(el => el.onclick = () => { UI.collapsed = UI.collapsed || {}; UI.collapsed[el.dataset.tog] = !UI.collapsed[el.dataset.tog]; saveUI(); render(); });
+  $$('[data-gear]', v).forEach(el => el.onclick = () => deckMenu(el.dataset.gear));
+}
+async function createDeckDlg() {
+  const name = await promptBox('Criar baralho', 'Nome (usa "::" para subbaralhos, ex.: MATE1::Integrais)', '', 'Criar');
+  if (!name) return; ensureDeck(name); render(); toast('Baralho criado');
+}
+function deckMenu(id) {
+  const d = S.decks[id]; if (!d) return;
+  const m = modal({ title: d.name, body: `<div class="menu">
+    <button data-a="study">▶︎ Estudar</button><button data-a="opts">⚙︎ Opções de estudo</button><button data-a="add">＋ Adicionar cartões aqui</button><button data-a="browse">🔍 Ver cartões</button>
+    <button data-a="ren">✎ Mudar o nome</button><button data-a="exp">⇩ Exportar baralho</button><button data-a="del" style="color:var(--again)">🗑 Eliminar baralho</button></div>` });
+  $$('[data-a]', m.body).forEach(b => b.onclick = async () => {
+    m.close(); const a = b.dataset.a;
+    if (a === 'study') go('study', { deck: id });
+    if (a === 'opts') deckOptsDlg(id);
+    if (a === 'add') { UI.addDeck = id; saveUI(); go('add'); }
+    if (a === 'browse') go('browse', { q: 'deck:"' + d.name + '"' });
+    if (a === 'ren') renameDeck(id);
+    if (a === 'exp') exportDeckDlg(id);
+    if (a === 'del') deleteDeck(id);
+  });
+}
+async function renameDeck(id) {
+  const d = S.decks[id]; const name = await promptBox('Mudar o nome', 'Novo nome', d.name); if (!name || name === d.name) return;
+  if (deckByName(name) && deckByName(name).id !== id) { toast('Já existe um baralho com esse nome'); return; }
+  const old = d.name;
+  for (const x of Object.values(S.decks)) if (x.id === id || x.name.startsWith(old + '::')) x.name = name + x.name.slice(old.length);
+  ensureDeck(name); markDirty('decks'); render();
+}
+async function deleteDeck(id) {
+  const ids = descendants(id); const notes = Object.values(S.notes).filter(n => ids.includes(n.did));
+  const ok = await confirmBox(`Eliminar <b>${esc(S.decks[id].name)}</b>${ids.length > 1 ? ' e os seus subbaralhos' : ''}? Isto apaga <b>${notes.length}</b> ${notes.length === 1 ? 'nota' : 'notas'} e não pode ser desfeito.`, 'Eliminar', true);
+  if (!ok) return;
+  deleteNotes(notes.map(n => n.id)); for (const x of ids) delete S.decks[x]; markDirty('decks'); render(); toast('Baralho eliminado');
+}
+function deckOptsDlg(id) {
+  const d = S.decks[id]; const cf = confOf(id); const own = !!d.conf;
+  const f = (k, label, val, hint = '') => `<div><label class="f">${label}</label><input type="text" data-k="${k}" value="${esc(val)}" style="width:100%">${hint ? `<div class="hint">${hint}</div>` : ''}</div>`;
+  const body = `<label class="row small"><input type="checkbox" id="own" ${own ? 'checked' : ''}> Usar opções próprias neste baralho (senão usa as predefinições das Definições)</label>
+   <div class="grid2" id="optf">
+    <div><label class="f">Algoritmo de agendamento</label><select data-k="algo" style="width:100%"><option value="fsrs">FSRS — moderno, mais preciso (recomendado)</option><option value="sm2">SM-2 — o clássico do Anki</option></select></div>
+    ${f('retention', 'Retenção desejada (%) — FSRS', Math.round(cf.retention * 100), '90% é o equilíbrio ideal; mais alto = mais revisões')}
+    ${f('newPerDay', 'Novos cartões por dia', cf.newPerDay)}${f('revPerDay', 'Revisões máximas por dia', cf.revPerDay)}
+    ${f('steps', 'Passos de aprendizagem (minutos)', cf.steps.join(' '), 'ex.: 1 10 — "1m" e "10m" antes de passar a revisão')}
+    ${f('relearnSteps', 'Passos de reaprendizagem (minutos)', cf.relearnSteps.join(' '))}
+    ${f('gradIvl', 'Intervalo de graduação (dias)', cf.gradIvl)}${f('easyIvl', 'Intervalo "Fácil" (dias)', cf.easyIvl)}
+    ${f('initEase', 'Facilidade inicial (%)', cf.initEase / 10)}${f('easyBonus', 'Bónus de "Fácil"', cf.easyBonus)}
+    ${f('hardMult', 'Multiplicador de "Difícil"', cf.hardMult)}${f('ivlMod', 'Modificador de intervalo', cf.ivlMod)}
+    ${f('maxIvl', 'Intervalo máximo (dias)', cf.maxIvl)}${f('lapseMult', 'Novo intervalo após erro (×)', cf.lapseMult, '0 = recomeça em 1 dia')}
+    <div><label class="f">Ordem dos novos</label><select data-k="newOrder" style="width:100%"><option value="added" ${cf.newOrder === 'added' ? 'selected' : ''}>Pela ordem em que foram adicionados</option><option value="random" ${cf.newOrder === 'random' ? 'selected' : ''}>Aleatória</option></select></div>
+    ${f('leech', 'Limite de sanguessuga (erros)', cf.leech, 'cartões com muitos erros ganham a etiqueta "sanguessuga"')}
+   </div>`;
+  const m = modal({ title: 'Opções — ' + d.name, body, wide: true, actions: [{ label: 'Cancelar' }, { label: 'Guardar', kind: 'primary', onClick: b => {
+    if (!$('#own', b).checked) { d.conf = null; markDirty('decks'); render(); return; }
+    const c = readConf(b); if (!c) return false; d.conf = c; markDirty('decks'); render(); toast('Opções guardadas');
+  } }] });
+  $('[data-k="algo"]', m.body).value = cf.algo;
+  const upd = () => $$('#optf input,#optf select', m.body).forEach(i => i.disabled = !$('#own', m.body).checked);
+  $('#own', m.body).onchange = upd; upd();
+}
+function readConf(b) {
+  const g = k => { const el = $(`[data-k="${k}"]`, b); return el ? el.value.trim() : ''; };
+  const num = (k, min, max) => { const x = parseFloat(g(k).replace(',', '.')); if (!isFinite(x) || x < min || x > max) { toast('Valor inválido: ' + k); throw 0; } return x; };
+  const list = k => g(k).split(/[\s,;]+/).filter(Boolean).map(x => parseFloat(x.replace(/m$/, ''))).filter(x => isFinite(x) && x > 0);
+  try {
+    return { newPerDay: Math.round(num('newPerDay', 0, 9999)), revPerDay: Math.round(num('revPerDay', 0, 99999)), steps: list('steps'), relearnSteps: list('relearnSteps'),
+      gradIvl: Math.round(num('gradIvl', 1, 365)), easyIvl: Math.round(num('easyIvl', 1, 365)), initEase: Math.round(num('initEase', 130, 500) * 10), easyBonus: num('easyBonus', 1, 5),
+      hardMult: num('hardMult', 1, 3), ivlMod: num('ivlMod', 0.1, 5), maxIvl: Math.round(num('maxIvl', 1, 36500)), lapseMult: num('lapseMult', 0, 1), minIvl: 1,
+      leech: Math.round(num('leech', 1, 99)), newOrder: g('newOrder') || 'added', algo: g('algo') || 'fsrs', retention: num('retention', 70, 99) / 100 };
+  } catch (e) { return null; }
+}
+
+/* ============================ ecrã: visão do baralho ============================ */
+function viewOverview(v) {
+  const d = S.decks[VIEW.deck]; if (!d) return go('decks');
+  const c = countsFor(d.id);
+  const ids = new Set(descendants(d.id));
+  const total = Object.values(S.cards).filter(x => ids.has(deckOfCard(x))).length;
+  const any = c.n + c.l + c.r;
+  v.innerHTML = `<div class="muted small" style="margin-bottom:6px"><a href="#" data-go="decks">Baralhos</a> › ${esc(d.name.split('::').join(' › '))}</div>
+   <div class="panel" style="text-align:center;padding:30px 16px">
+    <h1>${esc(shortName(d))}</h1>
+    <div style="display:inline-grid;grid-template-columns:auto auto;gap:4px 22px;text-align:left;font-size:16px;margin:6px 0 20px">
+      <span>Novos</span><b class="n">${c.n}</b><span>Em aprendizagem</span><b class="l">${c.l}</b><span>Para rever</span><b class="r">${c.r}</b></div><br>
+    ${any ? `<button class="btn primary" id="st" style="font-size:17px;padding:11px 28px">Estudar agora</button>` : `<p class="muted">🎉 Já terminaste este baralho por hoje.</p>`}
+    <p class="muted small" style="margin-top:16px">${total} ${total === 1 ? 'cartão' : 'cartões'} no total ${d.desc ? '· ' + esc(d.desc) : ''}</p>
+    <div class="row" style="justify-content:center;margin-top:10px">
+      <button class="btn small" id="ad">+ Adicionar</button><button class="btn small" id="br">Ver cartões</button><button class="btn small" id="op">Opções</button><button class="btn small" id="cu">Estudo extra</button><button class="btn small" id="cr">⚡ Revisão rápida</button></div>
+   </div>`;
+  $('a[data-go]', v).onclick = e => e.preventDefault();
+  if (any) $('#st', v).onclick = () => go('study', { deck: d.id });
+  $('#ad', v).onclick = () => { UI.addDeck = d.id; saveUI(); go('add'); };
+  $('#br', v).onclick = () => go('browse', { q: 'deck:"' + d.name + '"' });
+  $('#op', v).onclick = () => deckOptsDlg(d.id);
+  $('#cu', v).onclick = () => customStudy(d.id);
+  $('#cr', v).onclick = () => startCram(Object.values(S.cards).filter(x => ids.has(deckOfCard(x))).map(x => x.id), shortName(d));
+}
+function customStudy(id) {
+  const m = modal({ title: 'Estudo extra', body: `<div class="menu">
+    <button data-x="n">Aumentar o limite de novos de hoje (+10)</button>
+    <button data-x="r">Aumentar o limite de revisões de hoje (+50)</button>
+    <button data-x="f">Rever antecipadamente os que vencem nos próximos 3 dias</button>
+    <button data-x="hard">⚡ Revisão rápida dos cartões mais difíceis (sem alterar o agendamento)</button>
+    <button data-x="q">⚡ Revisão rápida por pesquisa (ex.: tag:exame)…</button></div>` });
+  $$('[data-x]', m.body).forEach(b => b.onclick = async () => {
+    m.close();
+    if (b.dataset.x === 'hard') {
+      const ids = new Set(descendants(id));
+      const hard = Object.values(S.cards).filter(c => ids.has(deckOfCard(c)) && c.s !== 'new' && !c.susp)
+        .sort((a, b2) => (b2.lapses - a.lapses) || ((b2.fd || 0) - (a.fd || 0)) || ((a.ease || 9999) - (b2.ease || 9999))).slice(0, 30);
+      return startCram(hard.map(c => c.id), 'Os mais difíceis');
+    }
+    if (b.dataset.x === 'q') {
+      const qq = await promptBox('Revisão rápida por pesquisa', 'Pesquisa (como em Procurar)', 'deck:"' + S.decks[id].name + '" ', 'Começar'); if (qq == null) return;
+      const toks = parseQuery(qq); return startCram(Object.values(S.cards).filter(c => matchCard(c, toks)).map(c => c.id), qq);
+    }
+    const t = todayRec(); t.x[id] = t.x[id] || { n: 0, r: 0 };
+    if (b.dataset.x === 'n') t.x[id].n += 10;
+    if (b.dataset.x === 'r') t.x[id].r += 50;
+    if (b.dataset.x === 'f') {
+      const ids = new Set(descendants(id)), td = today(); let k = 0;
+      for (const c of Object.values(S.cards)) if (c.s === 'review' && !c.susp && ids.has(deckOfCard(c)) && c.due > td && c.due <= td + 3) { c.due = td; touchCard(c); k++; }
+      toast(k ? `${k} cartões antecipados para hoje` : 'Não há cartões a vencer nos próximos 3 dias');
+      t.x[id].r += k;
+    }
+    markDirty('meta'); render();
+  });
+}
+
+/* ============================ ecrã: estudo ============================ */
+let ST = null; // sessão
+let studyTimer = null;
+function stopStudyTimers() { clearInterval(studyTimer); studyTimer = null; }
+function viewStudy(v) {
+  const d = S.decks[VIEW.deck]; if (!d) return go('decks');
+  if (!ST || ST.deck !== d.id) ST = { deck: d.id, undo: [], sinceNew: 0, count: 0 };
+  ST.card = pickNext(); ST.shown = false; ST.t0 = Date.now(); ST.typed = '';
+  if (!ST.card) return studyDone(v, d);
+  drawCard(v, d);
+}
+function pickNext(excludeId) {
+  const q = buildQueue(ST.deck); const now = Date.now(); const ahead = settings().learnAhead * MIN;
+  ST.q = q;
+  const learnNow = q.learn.filter(c => c.due <= now);
+  if (learnNow.length) return learnNow.find(c => c.id !== excludeId) || learnNow[0];
+  const rv = q.review.filter(c => c.id !== excludeId), nw = q.fresh.filter(c => c.id !== excludeId);
+  if (rv.length && nw.length) {
+    const every = Math.max(1, Math.floor(rv.length / nw.length));
+    if (ST.sinceNew >= every) { ST.sinceNew = 0; return nw[0]; }
+    ST.sinceNew++; return rv[0];
+  }
+  if (rv.length) return rv[0];
+  if (nw.length) return nw[0];
+  const soon = q.learn.filter(c => c.due <= now + ahead);
+  if (soon.length) return soon.find(c => c.id !== excludeId) || soon[0];
+  return null;
+}
+function drawCard(v, d) {
+  const c = ST.card, n = S.notes[c.nid], sd = sides(c);
+  const q = ST.q; const kind = c.s === 'new' ? 'n' : (c.s === 'review' ? 'r' : 'l');
+  const cnt = (x, k, cls) => `<span class="${cls} ${kind === k ? 'cur' : ''}">${x}</span>`;
+  const isType = n.type === 'type' && !(c.ord === 1);
+  let inner = `<div id="q">${sd.q}</div>`;
+  if (isType && !ST.shown) inner += `<div class="typein"><input type="text" id="typed" placeholder="Escreve a resposta…" autocomplete="off" autocapitalize="off" spellcheck="false"></div>`;
+  if (ST.shown) {
+    inner = (sd.aOnly ? '' : inner) + (sd.aOnly ? '' : '<hr id="answer">') + `<div id="a">${sd.a}</div>`;
+    if (isType) inner += typedCompare(ST.typed, n.f[1]);
+  }
+  const showIvl = settings().showIvl;
+  const btn = (e, label, cls) => `<button class="ans ${cls}" data-ease="${e}">${showIvl ? `<small>${previewLabel(c, e)}</small>` : ''}<b>${label}</b></button>`;
+  v.innerHTML = `<div class="study-head"><button class="btn small ghost" id="back">‹ ${esc(shortName(d))}</button><span class="grow"></span>
+      <div class="counts">${cnt(q.fresh.length, 'n', 'n')}<span class="muted">+</span>${cnt(q.learn.length, 'l', 'l')}<span class="muted">+</span>${cnt(q.review.length, 'r', 'r')}</div></div>
+    <div class="cardbox" id="cardbox">${inner}</div>
+    <div class="answerbar">${ST.shown ? btn(1, 'De novo', 'a1') + btn(2, 'Difícil', 'a2') + btn(3, 'Bom', 'a3') + btn(4, 'Fácil', 'a4')
+      : `<button class="ans show" id="show">Mostrar resposta <span class="kbd">espaço</span></button>`}</div>
+    <div class="tools"><button class="btn small ghost" id="ed">✎ Editar <span class="kbd">E</span></button><button class="btn small ghost" id="bu">⏭ Adiar para amanhã <span class="kbd">-</span></button>
+      <button class="btn small ghost" id="su">⏸ Suspender <span class="kbd">@</span></button><button class="btn small ghost" id="un" ${ST.undo.length ? '' : 'disabled'}>↶ Desfazer <span class="kbd">Z</span></button>
+      ${ST.shown && SAMPLE ? '<button class="btn small ghost" id="ai">✨ Explicar</button>' : ''}${'speechSynthesis' in window ? '<button class="btn small ghost" id="tts">🔊 Ouvir</button>' : ''}
+      <span class="pill" style="align-self:center">${c.s === 'new' ? 'novo' : c.s === 'review' ? 'revisão · ' + fmtIvlDays(c.ivl) + (retrievability(c) != null ? ' · ' + Math.round(retrievability(c) * 100) + '% de lembrança' : '') : 'aprendizagem'}</span></div>
+    ${settings().swipe && matchMedia('(pointer:coarse)').matches ? `<div class="swipehint">${ST.shown ? '← desliza: De novo · Bom: desliza →' : 'toca no cartão para ver a resposta'}</div>` : ''}`;
+  typeset($('#cardbox', v));
+  $('#back', v).onclick = () => { ST = null; go('overview', { deck: d.id }); };
+  if (!ST.shown) {
+    $('#show', v).onclick = reveal;
+    const ti = $('#typed', v); if (ti) { setTimeout(() => ti.focus(), 20); ti.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); reveal(); } }); }
+  } else $$('[data-ease]', v).forEach(b => b.onclick = () => answer(+b.dataset.ease));
+  $('#ed', v).onclick = () => editNoteDlg(c.nid, () => { render(); });
+  $('#bu', v).onclick = () => buryCard(); $('#su', v).onclick = () => suspendCurrent(); $('#un', v).onclick = undo;
+  const ai = $('#ai', v); if (ai) ai.onclick = () => explainCard(c);
+  const tt = $('#tts', v); if (tt) tt.onclick = () => speak(ST.shown ? sd.a : sd.q);
+  wireSwipe($('#cardbox', v), { shown: () => ST && ST.shown, reveal, good: () => answer(3), again: () => answer(1) });
+}
+function wireSwipe(box, h) {
+  let sx = 0, on = false, moved = false;
+  const reset = () => { box.style.transform = ''; box.style.boxShadow = ''; };
+  box.addEventListener('pointerdown', e => { if (e.target.closest('input,button,a,select,textarea')) return; on = true; moved = false; sx = e.clientX; });
+  box.addEventListener('pointermove', e => {
+    if (!on) return; const dx = e.clientX - sx; if (Math.abs(dx) > 8) moved = true;
+    if (!h.shown() || !settings().swipe || e.pointerType === 'mouse') return;
+    box.style.transform = `translateX(${dx}px) rotate(${dx / 35}deg)`;
+    box.style.boxShadow = dx > 70 ? '0 0 0 3px var(--good)' : dx < -70 ? '0 0 0 3px var(--again)' : '';
+  });
+  box.addEventListener('pointerup', e => {
+    if (!on) return; on = false; const dx = e.clientX - sx; reset();
+    if (!h.shown()) { const sel = window.getSelection ? String(window.getSelection()) : ''; if (!moved && !sel) h.reveal(); return; }
+    if (e.pointerType !== 'mouse' && settings().swipe) { if (dx > 90) h.good(); else if (dx < -90) h.again(); }
+  });
+  box.addEventListener('pointercancel', () => { on = false; reset(); });
+}
+function speak(html) {
+  try {
+    const t = plain(html, 3000).replace(/\$/g, ' ').replace(/\\[a-z]+/gi, ' '); if (!t) return;
+    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'pt-PT'; u.rate = 0.95;
+    const vv = speechSynthesis.getVoices().find(x => /^pt[-_]PT/i.test(x.lang)) || speechSynthesis.getVoices().find(x => /^pt/i.test(x.lang)); if (vv) u.voice = vv;
+    speechSynthesis.speak(u);
+  } catch (e) { toast('A leitura em voz alta não está disponível neste dispositivo'); }
+}
+function explainCard(c) {
+  if (!SAMPLE) return;
+  const sd = sides(c); const n = S.notes[c.nid];
+  const q = plain(n.type === 'occlusion' ? '(cartão de imagem) ' + (n.f[1] || '') : sd.q, 1500), a = plain(n.type === 'occlusion' ? n.f[1] : sd.a, 1500);
+  const body = document.createElement('div'); body.innerHTML = '<div id="ex" class="explain"><span class="spin"></span> A pensar…</div>';
+  const ctl = new AbortController(); let closed = false;
+  modal({ title: '✨ Explicação', body, wide: true, onClose: () => { closed = true; try { ctl.abort(); } catch (e) { } } });
+  const prompt = `És um explicador paciente e rigoroso. Um estudante universitário de engenharia está a estudar com cartões de memorização e quer perceber melhor este cartão.
+
+Pergunta: ${q}
+Resposta: ${a}
+
+Explica em português europeu, em no máximo ~180 palavras, com esta estrutura:
+- **Ideia** em 1–2 frases simples.
+- **Porquê** — a intuição, de preferência com uma imagem mental, um esquema ou uma analogia visual.
+- **Exemplo** concreto (com números, se fizer sentido).
+- **Para memorizar** — uma dica curta ou mnemónica.
+Usa **negrito** para termos-chave, linhas começadas por "- " e LaTeX entre $...$. Não uses títulos com #. Se a resposta do cartão estiver errada ou incompleta, diz isso no fim.`;
+  const out = () => $('#ex', body);
+  SAMPLE(prompt, { signal: ctl.signal, modelTier: 'default', onText: ({ text }) => { if (!closed && out()) out().innerHTML = fmt(text); } })
+    .then(r => { if (closed || !out()) return; out().innerHTML = fmt(r.text); typeset(out()); })
+    .catch(e => { if (closed || !out()) return; out().innerHTML = e && e.code === 'not_granted' ? '<span class="muted">A IA não está disponível aqui.</span>' : '<span class="muted">Não foi possível obter a explicação agora. Tenta de novo daqui a pouco.</span>'; });
+}
+
+/* ============================ revisão rápida (não altera o agendamento) ============================ */
+let CR = null;
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function startCram(ids, title) {
+  ids = ids.filter(id => S.cards[id] && !S.cards[id].susp);
+  if (!ids.length) { toast('Não há cartões para rever'); return; }
+  CR = { all: ids.slice(), q: shuffle(ids.slice()), title, done: 0, wrong: 0, total: ids.length, shown: false, back: VIEW.name === 'overview' ? { name: 'overview', deck: VIEW.deck } : { name: VIEW.name } };
+  go('cram');
+}
+function viewCram(v) {
+  if (!CR) return go('decks');
+  while (CR.q.length && !S.cards[CR.q[0]]) CR.q.shift();
+  const pct = Math.round(100 * CR.done / CR.total);
+  if (!CR.q.length) {
+    v.innerHTML = `<div class="panel empty"><div class="big">⚡</div><h1>Revisão rápida concluída</h1><p>${CR.total} cartões · ${CR.wrong} ${CR.wrong === 1 ? 'erro' : 'erros'} pelo caminho</p>
+      <div class="row" style="justify-content:center"><button class="btn" id="again">Repetir</button><button class="btn primary" id="out">Voltar</button></div></div>`;
+    $('#again', v).onclick = () => startCram(CR.all, CR.title); $('#out', v).onclick = () => { const b = CR.back; CR = null; go(b.name, b); };
+    return;
+  }
+  const c = S.cards[CR.q[0]]; const sd = sides(c);
+  let inner = `<div>${sd.q}</div>`;
+  if (CR.shown) inner = (sd.aOnly ? '' : inner + '<hr id="answer">') + `<div>${sd.a}</div>`;
+  v.innerHTML = `<div class="study-head"><button class="btn small ghost" id="out">‹ Sair</button><span class="grow muted small">⚡ ${esc(CR.title)} · não altera o agendamento</span><b class="small">${CR.done}/${CR.total}</b></div>
+    <div class="goal" style="margin-bottom:12px"><i style="width:${pct}%"></i></div>
+    <div class="cardbox" id="cardbox">${inner}</div>
+    <div class="answerbar ${CR.shown ? 'two' : ''}">${CR.shown ? `<button class="ans a1" id="no"><small>1</small><b>✗ Errei</b></button><button class="ans a3" id="yes"><small>2 · espaço</small><b>✓ Acertei</b></button>` : `<button class="ans show" id="show">Mostrar resposta <span class="kbd">espaço</span></button>`}</div>`;
+  typeset($('#cardbox', v));
+  $('#out', v).onclick = () => { const b = CR.back; CR = null; go(b.name, b); };
+  if (CR.shown) { $('#no', v).onclick = () => cramAnswer(false); $('#yes', v).onclick = () => cramAnswer(true); } else $('#show', v).onclick = cramReveal;
+  wireSwipe($('#cardbox', v), { shown: () => CR && CR.shown, reveal: cramReveal, good: () => cramAnswer(true), again: () => cramAnswer(false) });
+}
+function cramReveal() { if (CR && !CR.shown) { CR.shown = true; render(); } }
+function cramAnswer(ok) {
+  if (!CR || !CR.shown) return; const id = CR.q.shift();
+  if (ok) CR.done++; else { CR.wrong++; CR.q.splice(Math.min(CR.q.length, 3 + Math.floor(Math.random() * 3)), 0, id); }
+  CR.shown = false; render();
+}
+function typedCompare(typed, correct) {
+  const want = plain(correct, 1000), got = (typed || '').trim();
+  if (!got) return `<div class="typed muted">(não escreveste nada)</div>`;
+  if (norm(want) === norm(got)) return `<div class="typed"><span class="ok">✓ ${esc(got)}</span></div>`;
+  return `<div class="typed"><div><span class="bad">${esc(got)}</span></div><div class="ok">↳ ${esc(want)}</div></div>`;
+}
+function reveal() { if (!ST || ST.shown) return; const ti = $('#typed'); ST.typed = ti ? ti.value : ''; ST.shown = true; drawCard($('#view'), S.decks[ST.deck]); }
+function logRec(ts) {
+  const dk = dayKey(dayOf(ts)), ym = dk.slice(0, 7);
+  const L = S.logs[ym] = S.logs[ym] || { days: {} };
+  return { L, dk, ym, rec: (L.days[dk] = L.days[dk] || { n: 0, a: 0, nw: 0, lr: 0, rv: 0, ok: 0, mrv: 0, mok: 0, t: 0 }) };
+}
+function answer(ease) {
+  if (!ST || !ST.card || !ST.shown) return;
+  const c = ST.card, now = Date.now(), did = deckOfCard(c), cf = confOf(did);
+  const t = todayRec();
+  const { rec, ym, dk } = logRec(now);
+  const snapshot = { card: clone(c), today: clone(t), logym: ym, logdk: dk, log: clone(rec), siblings: [], note: clone(S.notes[c.nid]) };
+  const nc = schedule(c, ease, cf, now, true);
+  const spent = Math.min(60000, now - ST.t0);
+  // contadores diários
+  const kind = c.s === 'new' ? 'n' : c.s === 'review' ? 'r' : null;
+  if (kind) for (const x of ancestors(did)) { t.d[x] = t.d[x] || { n: 0, r: 0 }; t.d[x][kind]++; }
+  // registo
+  rec.n++; rec.t += spent; if (ease === 1) rec.a++;
+  if (c.s === 'new') rec.nw++; else if (c.s === 'review') { rec.rv++; if (ease > 1) rec.ok++; if (c.ivl >= 21) { rec.mrv++; if (ease > 1) rec.mok++; } } else rec.lr++;
+  nc.h = (c.h || []).concat([[now, ease, nc.s === 'review' ? nc.ivl : -Math.round((nc.due - now) / 1000), c.s === 'new' ? 0 : c.s === 'review' ? 2 : 1, Math.round(spent / 1000)]]).slice(-30);
+  Object.assign(c, nc);
+  // sanguessuga
+  if (ease === 1 && snapshot.card.s === 'review' && c.lapses >= cf.leech && (c.lapses - cf.leech) % Math.max(1, Math.ceil(cf.leech / 2)) === 0) {
+    const n = S.notes[c.nid]; if (!n.tags.includes('sanguessuga')) n.tags.push('sanguessuga');
+    toast('Este cartão é uma "sanguessuga" — já falhou ' + c.lapses + ' vezes. Considera reescrevê-lo.', 4500);
+  }
+  // enterra cartões irmãos (ex.: o invertido) até amanhã
+  if (settings().buryRelated) for (const s of cardsOfNote(c.nid)) if (s.id !== c.id && (s.s === 'new' || s.s === 'review') && !s.susp) { snapshot.siblings.push([s.id, s.bury]); s.bury = today(); }
+  ST.undo.push(snapshot); if (ST.undo.length > 30) ST.undo.shift();
+  touchCard(c); markDirty('meta'); markDirty('log_' + ym);
+  ST.count++;
+  nextInSession(c.id);
+}
+function nextInSession(prevId) {
+  const v = $('#view'), d = S.decks[ST.deck];
+  ST.card = pickNext(prevId); ST.shown = false; ST.t0 = Date.now(); ST.typed = '';
+  if (!ST.card) return studyDone(v, d);
+  drawCard(v, d);
+}
+function undo() {
+  if (!ST || !ST.undo.length) return;
+  const u = ST.undo.pop(); const c = S.cards[u.card.id]; if (!c) return;
+  Object.keys(c).forEach(k => delete c[k]); Object.assign(c, u.card);
+  S.meta.today = u.today;
+  const L = S.logs[u.logym] = S.logs[u.logym] || { days: {} }; L.days[u.logdk] = u.log;
+  for (const [sid, b] of u.siblings) if (S.cards[sid]) S.cards[sid].bury = b;
+  if (u.note && S.notes[c.nid]) S.notes[c.nid].tags = u.note.tags;
+  touchCard(c); markDirty('meta'); markDirty('log_' + u.logym);
+  ST.card = c; ST.shown = false; ST.t0 = Date.now(); ST.q = buildQueue(ST.deck);
+  drawCard($('#view'), S.decks[ST.deck]); toast('Desfeito');
+}
+function buryCard() { if (!ST || !ST.card) return; ST.card.bury = today(); touchCard(ST.card); toast('Adiado para amanhã'); nextInSession(ST.card.id); }
+function suspendCurrent() { if (!ST || !ST.card) return; ST.card.susp = 1; touchCard(ST.card); toast('Cartão suspenso (podes reativá-lo em Procurar)'); nextInSession(ST.card.id); }
+function studyDone(v, d) {
+  const q = buildQueue(d.id); const nextL = q.learn.length ? Math.min(...q.learn.map(c => c.due)) : null;
+  const t = statsToday();
+  v.innerHTML = `<div class="panel empty"><div class="big">🎉</div><h1>Parabéns!</h1>
+    <p>Terminaste <b>${esc(shortName(d))}</b> por agora.${ST && ST.count ? ` Nesta sessão: <b>${ST.count}</b> ${ST.count === 1 ? 'resposta' : 'respostas'}.` : ''}</p>
+    ${nextL ? `<p class="muted">Há ${q.learn.length} ${q.learn.length === 1 ? 'cartão' : 'cartões'} em aprendizagem — o próximo fica disponível às <b>${new Date(nextL).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })}</b>. Podes deixar esta página aberta.</p>` : ''}
+    <p class="muted small">Hoje: ${t.n} cartões · ${fmtDur(t.t)}</p>
+    <div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="b1">Voltar aos baralhos</button><button class="btn" id="b2">Estudo extra</button><button class="btn" id="b3" ${ST && ST.undo.length ? '' : 'disabled'}>↶ Desfazer última</button></div></div>`;
+  $('#b1', v).onclick = () => { ST = null; go('decks'); };
+  $('#b2', v).onclick = () => customStudy(d.id);
+  $('#b3', v).onclick = undo;
+  if (nextL) { stopStudyTimers(); studyTimer = setInterval(() => { if (VIEW.name !== 'study') return stopStudyTimers(); if (Date.now() >= nextL - settings().learnAhead * MIN) { stopStudyTimers(); render(); } }, 10000); }
+}
+document.addEventListener('keydown', e => {
+  if ($('.veil')) return;
+  const tag = (e.target.tagName || '').toLowerCase();
+  const inField = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable;
+  if (VIEW.name === 'study' && ST && ST.card) {
+    if (inField && e.target.id !== 'typed') return;
+    if (inField) return;
+    if ((e.key === 'z' || e.key === 'Z') && (e.ctrlKey || e.metaKey || !e.altKey)) { if (ST.undo.length) { e.preventDefault(); undo(); } return; }
+    if (!ST.shown && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); reveal(); return; }
+    if (ST.shown && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); answer(3); return; }
+    if (ST.shown && ['1', '2', '3', '4'].includes(e.key)) { e.preventDefault(); answer(+e.key); return; }
+    if (e.key === 'e' || e.key === 'E') { e.preventDefault(); editNoteDlg(ST.card.nid, () => render()); return; }
+    if (e.key === '-') { buryCard(); return; }
+    if (e.key === '@' || e.key === '!') { suspendCurrent(); return; }
+  }
+  if (VIEW.name === 'cram' && CR && !inField) {
+    if (!CR.shown && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); cramReveal(); return; }
+    if (CR.shown && (e.key === ' ' || e.key === 'Enter' || e.key === '2')) { e.preventDefault(); cramAnswer(true); return; }
+    if (CR.shown && e.key === '1') { e.preventDefault(); cramAnswer(false); return; }
+  }
+  if (inField) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const map = { d: 'decks', a: 'add', b: 'browse', t: 'stats' };
+  if (map[e.key] && VIEW.name !== 'study' && VIEW.name !== 'cram') { go(map[e.key]); }
+});
+
+/* ============================ editor de notas ============================ */
+function fieldNames(type) { return type === 'cloze' ? ['Texto', 'Extra (opcional)'] : type === 'occlusion' ? ['Imagem', 'Extra (opcional)'] : ['Frente', 'Verso']; }
+function editorHTML(pref) {
+  const tb = i => `<div class="tbar" data-f="${i}">
+    <button data-w="**" title="Negrito"><b>B</b></button><button data-w="*" title="Itálico"><i>I</i></button><button data-w="__" title="Sublinhado"><u>U</u></button>
+    <button data-tag="sup" title="Expoente">x²</button><button data-tag="sub" title="Índice">x₂</button><button data-w="\`" title="Código">&lt;/&gt;</button>
+    <button data-m="$" title="Fórmula LaTeX na linha">ƒ(x)</button><button data-m="$$" title="Fórmula LaTeX em destaque">∑</button>
+    <button data-cz title="Omissão (cloze) — Ctrl+Shift+C" class="czbtn">[…]</button><button data-img title="Imagem (ou cola uma imagem)">🖼</button></div>`;
+  return `<div class="row"><div><label class="f">Tipo</label><select id="etype">${Object.entries(TYPES).map(([k, l]) => `<option value="${k}" ${k === pref.type ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div class="grow"><label class="f">Baralho</label><div class="row" style="gap:6px"><select id="edeck" class="grow">${deckOptions(pref.did)}</select><button class="btn small" id="newdeck" title="Novo baralho">＋</button></div></div></div>
+    <label class="f" id="l0">${fieldNames(pref.type)[0]}</label><div id="f0wrap">${tb(0)}<textarea id="f0" rows="4">${esc(pref.f[0])}</textarea></div>
+    <div id="occwrap" style="display:none">
+      <div class="row" style="gap:6px;margin-bottom:6px"><button class="btn small" id="occpick" type="button">🖼 Escolher imagem</button>
+        <select id="occmode" class="small"><option value="all">Tapar todas, adivinhar uma</option><option value="one">Tapar só uma de cada vez</option></select>
+        <button class="btn small" id="occdel" type="button">🗑 Apagar caixa</button><button class="btn small ghost" id="occclr" type="button">Limpar caixas</button></div>
+      <div id="occstage"></div><div class="hint">Arrasta sobre a imagem para tapar uma zona · toca numa caixa para a selecionar · cada caixa vira um cartão.</div>
+    </div>
+    <label class="f" id="l1">${fieldNames(pref.type)[1]}</label>${tb(1)}<textarea id="f1" rows="4">${esc(pref.f[1])}</textarea>
+    <label class="f">Etiquetas <span class="muted">(separadas por espaços)</span></label><input type="text" id="etags" style="width:100%" value="${esc((pref.tags || []).join(' '))}">
+    <div class="hint" id="ehint"></div>`;
+}
+function wireEditor(root, onChange, pref = {}) {
+  const ta = i => $('#f' + i, root);
+  /* --- oclusão de imagem --- */
+  root._occ = (pref.occ || []).map(b => Object.assign({}, b)); root._occSel = -1;
+  root._occImg = pref.type === 'occlusion' ? (((pref.f || [''])[0] || '').match(/m:([a-z0-9]+)/) || [])[1] : null;
+  if (pref.occMode) $('#occmode', root).value = pref.occMode;
+  const isOcc = () => $('#etype', root).value === 'occlusion';
+  const rectFrom = (st, e) => {
+    const r = st.r, cl = v => Math.min(1, Math.max(0, v));
+    const x2 = cl((e.clientX - r.left) / r.width), y2 = cl((e.clientY - r.top) / r.height), rd = v => Math.round(v * 10000) / 10000;
+    return { x: rd(Math.min(st.x, x2)), y: rd(Math.min(st.y, y2)), w: rd(Math.abs(x2 - st.x)), h: rd(Math.abs(y2 - st.y)) };
+  };
+  const drawOcc = () => {
+    const stg = $('#occstage', root); const src = root._occImg && S.media[root._occImg];
+    if (!src) { stg.innerHTML = '<div class="occempty">Escolhe ou cola uma imagem — um diagrama, um circuito, um esquema de aulas…</div>'; return; }
+    stg.innerHTML = `<div class="occed"><img src="${esc(src)}" alt=""><div class="occlayer">${root._occ.map((b, i) => `<div class="ob ${i === root._occSel ? 'sel' : ''}" data-i="${i}" style="${boxStyle(b)}"><span>${i + 1}</span></div>`).join('')}</div></div>`;
+    const layer = $('.occlayer', stg); let st = null, tmp = null;
+    layer.onpointerdown = e => {
+      const bx = e.target.closest('.ob');
+      if (bx) { root._occSel = +bx.dataset.i; drawOcc(); return; }
+      const r = layer.getBoundingClientRect();
+      st = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, r };
+      tmp = document.createElement('div'); tmp.className = 'ob'; layer.appendChild(tmp);
+      try { layer.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault();
+    };
+    layer.onpointermove = e => { if (st) tmp.style.cssText = boxStyle(rectFrom(st, e)); };
+    layer.onpointerup = e => { if (!st) return; const b = rectFrom(st, e); st = null; if (b.w > 0.012 && b.h > 0.012) { root._occ.push(b); root._occSel = root._occ.length - 1; } drawOcc(); onChange(); };
+  };
+  const occShow = () => { const o = isOcc(); $('#f0wrap', root).style.display = o ? 'none' : ''; $('#occwrap', root).style.display = o ? '' : 'none'; if (o) drawOcc(); };
+  const setOccImage = async file => {
+    try { const data = await compressImage(file, 1400); const id = uid().replace(/[^a-z0-9]/g, ''); S.media[id] = data; markDirty('m_' + id); root._occImg = id; root._occ = []; root._occSel = -1; drawOcc(); onChange(); }
+    catch (e) { toast('Não foi possível usar esta imagem'); }
+  };
+  $('#occpick', root).onclick = () => { const fp = $('#filepick'); fp.accept = 'image/*'; fp.value = ''; fp.onchange = () => { if (fp.files[0]) setOccImage(fp.files[0]); }; fp.click(); };
+  $('#occdel', root).onclick = () => { if (root._occSel >= 0) { root._occ.splice(root._occSel, 1); root._occSel = -1; drawOcc(); onChange(); } else toast('Toca primeiro numa caixa'); };
+  $('#occclr', root).onclick = () => { root._occ = []; root._occSel = -1; drawOcc(); onChange(); };
+  $('#occmode', root).onchange = onChange;
+  root.addEventListener('paste', e => {
+    if (!isOcc()) return; const it = [...(e.clipboardData ? e.clipboardData.items : [])].find(x => x.type.startsWith('image/'));
+    if (it) { e.preventDefault(); setOccImage(it.getAsFile()); }
+  });
+  root.addEventListener('keydown', e => { if (isOcc() && root._occSel >= 0 && (e.key === 'Delete' || e.key === 'Backspace') && !/input|textarea/i.test(e.target.tagName)) { e.preventDefault(); $('#occdel', root).click(); } });
+  root._occReset = () => { root._occImg = null; root._occ = []; root._occSel = -1; occShow(); };
+  const wrap = (t, a, b) => { const s = t.selectionStart, e = t.selectionEnd, sel = t.value.slice(s, e); t.setRangeText(a + sel + b, s, e, 'end'); if (!sel) t.selectionStart = t.selectionEnd = s + a.length; t.focus(); onChange(); };
+  const clozeWrap = t => {
+    const used = clozeOrds(ta(0).value); const n = (used.length ? Math.max(...used) + 2 : 1);
+    wrap(t, `{{c${n}::`, '}}');
+  };
+  $$('.tbar', root).forEach(tb => {
+    const t = ta(tb.dataset.f);
+    tb.addEventListener('mousedown', e => e.preventDefault());
+    tb.onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.w) wrap(t, b.dataset.w, b.dataset.w);
+      else if (b.dataset.tag) wrap(t, `<${b.dataset.tag}>`, `</${b.dataset.tag}>`);
+      else if (b.dataset.m) wrap(t, b.dataset.m, b.dataset.m);
+      else if (b.hasAttribute('data-cz')) { if ($('#etype', root).value !== 'cloze') { $('#etype', root).value = 'cloze'; typeChanged(); } clozeWrap(t); }
+      else if (b.hasAttribute('data-img')) pickImage(t, onChange);
+    };
+  });
+  const typeChanged = () => { const ty = $('#etype', root).value; const nm = fieldNames(ty); $('#l0', root).textContent = nm[0]; $('#l1', root).textContent = nm[1]; occShow(); onChange(); };
+  occShow();
+  $('#etype', root).onchange = typeChanged;
+  $('#edeck', root).onchange = onChange;
+  $('#newdeck', root).onclick = async () => { const name = await promptBox('Novo baralho', 'Nome', ''); if (!name) return; const id = ensureDeck(name); $('#edeck', root).innerHTML = deckOptions(id); onChange(); };
+  [0, 1].forEach(i => {
+    const t = ta(i);
+    t.addEventListener('input', onChange);
+    t.addEventListener('keydown', e => { if (e.ctrlKey && e.shiftKey && (e.key === 'C' || e.key === 'c')) { e.preventDefault(); if ($('#etype', root).value !== 'cloze') { $('#etype', root).value = 'cloze'; typeChanged(); } clozeWrap(t); } });
+    t.addEventListener('paste', async e => {
+      const it = [...(e.clipboardData ? e.clipboardData.items : [])].find(x => x.type.startsWith('image/'));
+      if (!it) return; e.preventDefault(); const f = it.getAsFile(); if (f) insertImage(t, f, onChange);
+    });
+    t.addEventListener('drop', e => { const f = [...(e.dataTransfer ? e.dataTransfer.files : [])].find(x => x.type.startsWith('image/')); if (f) { e.preventDefault(); insertImage(t, f, onChange); } });
+  });
+  $('#etags', root).addEventListener('input', onChange);
+}
+function readEditor(root) {
+  const r = { type: $('#etype', root).value, did: $('#edeck', root).value, f: [$('#f0', root).value, $('#f1', root).value], tags: $('#etags', root).value.split(/\s+/).map(s => s.trim()).filter(Boolean) };
+  if (r.type === 'occlusion') { r.f[0] = root._occImg ? `![](m:${root._occImg})` : ''; r.occ = (root._occ || []).map(b => Object.assign({}, b)); r.occMode = $('#occmode', root).value; }
+  return r;
+}
+function pickImage(t, onChange) {
+  const fp = $('#filepick'); fp.accept = 'image/*'; fp.value = '';
+  fp.onchange = () => { const f = fp.files[0]; if (f) insertImage(t, f, onChange); };
+  fp.click();
+}
+async function insertImage(t, file, onChange) {
+  try {
+    const data = await compressImage(file);
+    const id = uid().replace(/[^a-z0-9]/g, ''); S.media[id] = data; markDirty('m_' + id);
+    t.setRangeText(`![](m:${id})`, t.selectionStart, t.selectionEnd, 'end'); t.focus(); onChange();
+  } catch (e) { toast('Não foi possível usar esta imagem'); }
+}
+function dataUrlToBlob(d) {
+  const [h, b64] = d.split(','); const bin = atob(b64); const u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return new Blob([u], { type: (h.match(/data:([^;]+)/) || [])[1] || 'image/jpeg' });
+}
+function compressImage(file, maxSide = 1000) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file); const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let side = maxSide, q = 0.82, out = '';
+      for (let i = 0; i < 6; i++) {
+        const k = Math.min(1, side / Math.max(img.width, img.height));
+        const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(img.width * k)); cv.height = Math.max(1, Math.round(img.height * k));
+        const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height);
+        out = cv.toDataURL('image/jpeg', q);
+        if (out.length < 170000) return res(out);
+        side *= 0.75; q = Math.max(0.5, q - 0.08);
+      }
+      out.length < 240000 ? res(out) : rej(new Error('grande'));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('img')); };
+    img.src = url;
+  });
+}
+function previewHTML(ed) {
+  const fake = { type: ed.type, f: ed.f, id: '_p', occ: ed.occ, occMode: ed.occMode };
+  const ords = wantedOrds(fake);
+  const parts = ords.slice(0, 3).map(o => {
+    const tmp = { nid: '_p', ord: o }; const saved = S.notes._p; S.notes._p = fake;
+    const sd = sides(tmp); if (saved) S.notes._p = saved; else delete S.notes._p;
+    const label = ed.type === 'cloze' || ed.type === 'occlusion' ? 'Cartão ' + (o + 1) : ed.type === 'reversed' ? (o === 0 ? 'Cartão 1 (frente → verso)' : 'Cartão 2 (verso → frente)') : 'Pré-visualização';
+    return `<div class="prevlabel">${label}</div><div class="prev">${sd.q || '<span class="muted">…</span>'}<hr style="border:0;border-top:1px solid var(--line);margin:10px 0">${sd.a || '<span class="muted">…</span>'}</div>`;
+  });
+  if (ords.length > 3) parts.push(`<div class="hint">+ ${ords.length - 3} cartões</div>`);
+  return parts.join('');
+}
+function validateEditor(ed) {
+  if (ed.type === 'occlusion') { if (!ed.f[0]) return 'Escolhe uma imagem.'; if (!ed.occ.length) return 'Arrasta sobre a imagem para tapar pelo menos uma zona.'; }
+  if (!ed.f[0].trim()) return 'O primeiro campo está vazio.';
+  if (ed.type === 'cloze' && !clozeOrds(ed.f[0]).length) return 'Uma nota de omissão precisa de pelo menos uma omissão — seleciona texto e carrega em […] (ou Ctrl+Shift+C).';
+  if (!ed.did || !S.decks[ed.did]) return 'Escolhe um baralho.';
+  return null;
+}
+function editNoteDlg(nid, after) {
+  const n = S.notes[nid]; if (!n) return;
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `<div class="edgrid"><div>${editorHTML({ type: n.type, did: n.did, f: n.f, tags: n.tags })}</div><div id="pv"></div></div>`;
+  const upd = () => { $('#pv', wrap).innerHTML = previewHTML(readEditor(wrap)); typeset($('#pv', wrap)); };
+  modal({ title: 'Editar nota', body: wrap, wide: true, actions: [{ label: 'Cancelar' }, { label: 'Guardar', kind: 'primary', onClick: () => {
+    const ed = readEditor(wrap); const err = validateEditor(ed); if (err) { toast(err); return false; }
+    const lost = ed.type !== n.type && cardsOfNote(nid).some(c => c.reps > 0) && !wantedOrds({ type: ed.type, f: ed.f }).includes(1) && n.type === 'reversed';
+    updateNote(nid, ed); toast(lost ? 'Guardado (o cartão invertido foi removido)' : 'Guardado'); after && after();
+  } }] });
+  wireEditor(wrap, upd, n); upd();
+}
+
+/* ============================ ecrã: adicionar ============================ */
+function viewAdd(v) {
+  if (!deckList().length) ensureDeck('Predefinição');
+  const did = (UI.addDeck && S.decks[UI.addDeck]) ? UI.addDeck : deckList()[0].id;
+  const pref = { type: UI.addType || 'basic', did, f: ['', ''], tags: UI.addTags || [] };
+  v.innerHTML = `<div class="row" style="margin-bottom:12px"><h1 class="grow" style="margin:0">Adicionar cartões</h1>
+     ${SAMPLE ? `<button class="btn" id="ai">✨ Gerar com IA</button>` : ''}<button class="btn" id="imp">Importar ficheiro</button></div>
+    <div class="edgrid"><div class="panel" id="ed">${editorHTML(pref)}
+      <div class="row" style="margin-top:14px"><span class="hint grow">Ctrl+Enter para adicionar · fórmulas em LaTeX entre $…$</span><button class="btn primary" id="addb">Adicionar</button></div></div>
+      <div><div class="panel"><div class="row"><b class="grow">Pré-visualização</b><a href="guia.html" class="small">Como fazer bons cartões?</a></div><div id="pv"></div></div><div class="hint" id="recent" style="margin-top:10px"></div></div></div>`;
+  const ed = $('#ed', v);
+  const upd = () => {
+    const e = readEditor(ed); $('#pv', v).innerHTML = previewHTML(e); typeset($('#pv', v));
+    const dup = e.f[0].trim() && Object.values(S.notes).find(n => n.did === e.did && norm(n.f[0]).trim() === norm(e.f[0]).trim());
+    $('#ehint', ed).innerHTML = dup ? '⚠︎ Já existe uma nota igual neste baralho.' : '';
+  };
+  wireEditor(ed, upd, pref); upd();
+  const doAdd = () => {
+    const e = readEditor(ed); const err = validateEditor(e); if (err) { toast(err); return; }
+    const n = addNote(e); UI.addDeck = e.did; UI.addType = e.type; UI.addTags = e.tags; saveUI();
+    const k = cardsOfNote(n.id).length;
+    toast(`Adicionado (${k} ${k === 1 ? 'cartão' : 'cartões'})`);
+    $('#f0', ed).value = ''; $('#f1', ed).value = ''; if (e.type === 'occlusion') ed._occReset(); else $('#f0', ed).focus(); upd();
+    const r = $('#recent', v); r.innerHTML = '✓ ' + esc(plain(n.f[0], 60)) + '<br>' + r.innerHTML.split('<br>').slice(0, 4).join('<br>');
+  };
+  $('#addb', v).onclick = doAdd;
+  ed.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); doAdd(); } });
+  $('#imp', v).onclick = importDlg;
+  if (SAMPLE) $('#ai', v).onclick = () => aiDlg($('#edeck', ed).value);
+  setTimeout(() => $('#f0', ed).focus(), 30);
+}
+
+/* ============================ IA ============================ */
+function aiDlg(did) {
+  const body = document.createElement('div');
+  body.innerHTML = `<p class="muted small" style="margin-top:0">Cola apontamentos, escreve um tema ou junta fotos dos teus apontamentos / slides. O Claude propõe cartões e tu escolhes quais guardar.</p>
+    <textarea id="aisrc" rows="6" placeholder="Ex.: Lei de Kirchhoff das correntes e das tensões, com exemplos…"></textarea>
+    <div class="row small" id="aiimgrow" style="margin-top:6px;display:none"><button class="btn small" id="aiimg" type="button">📷 Juntar fotos</button><span class="muted" id="aiimgn">nenhuma foto</span></div>
+    <div class="row" style="margin-top:8px"><label class="small">Quantos <input type="number" id="ain" value="10" min="1" max="40" style="width:70px"></label>
+      <label class="small">Tipo <select id="aity"><option value="basic">Pergunta / resposta</option><option value="cloze">Omissão (cloze)</option></select></label>
+      <label class="small grow">Baralho <select id="aideck">${deckOptions(did)}</select></label></div>
+    <div id="aiout" style="margin-top:12px"></div>`;
+  let items = [], photos = [];
+  if (SAMPLE && SAMPLE.limits) Promise.resolve(SAMPLE.limits()).then(l => { if (l && l.images) $('#aiimgrow', body).style.display = 'flex'; }).catch(() => { });
+  $('#aiimg', body).onclick = () => {
+    const fp = $('#filepick'); fp.accept = 'image/*'; fp.multiple = true; fp.value = '';
+    fp.onchange = () => { photos = [...fp.files].slice(0, 5); fp.multiple = false; $('#aiimgn', body).textContent = photos.length ? photos.length + (photos.length === 1 ? ' foto' : ' fotos') : 'nenhuma foto'; };
+    fp.click();
+  };
+  const m = modal({ title: '✨ Gerar cartões com IA', body, wide: true, actions: [
+    { label: 'Fechar' },
+    { label: 'Gerar', kind: '', onClick: async (b, btn) => {
+      const src = $('#aisrc', b).value.trim(); if (!src && !photos.length) { toast('Escreve um tema, cola texto ou junta fotos'); return false; }
+      const n = Math.max(1, Math.min(40, parseInt($('#ain', b).value, 10) || 10)); const ty = $('#aity', b).value;
+      btn.disabled = true; $('#aiout', b).innerHTML = '<span class="spin"></span> A gerar…';
+      try {
+        const fmtSpec = ty === 'cloze'
+          ? '{"cards":[{"text":"frase com {{c1::termo}} omitido (podes usar c2, c3 na mesma frase)","extra":"nota opcional","tags":["etiqueta"]}]}'
+          : '{"cards":[{"front":"pergunta curta e precisa","back":"resposta curta","tags":["etiqueta"]}]}';
+        const prompt = `Cria exatamente ${n} cartões de memorização (flashcards) de alta qualidade, em português europeu, para um estudante universitário, a partir do material abaixo${photos.length ? ' e das imagens em anexo (apontamentos, slides ou exercícios — transcreve com cuidado as fórmulas)' : ''}.
+Regras: um conceito por cartão; perguntas específicas e sem ambiguidade; respostas curtas; usa LaTeX entre $...$ para fórmulas (ex.: $V = R \\cdot I$); não inventes factos que não sejam corretos; etiquetas curtas sem espaços.
+Responde APENAS com JSON válido neste formato, sem mais texto:
+${fmtSpec}
+
+MATERIAL:
+"""
+${src.slice(0, 30000) || '(ver imagens)'}
+"""`;
+        const opts = { modelTier: 'default' };
+        if (photos.length) opts.images = await Promise.all(photos.map(async f => { try { return dataUrlToBlob(await compressImage(f, 1600)); } catch (e) { return f; } }));
+        const r = await SAMPLE(prompt, opts);
+        const txt = r.text || ''; const j = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
+        items = (j.cards || []).map(c => ty === 'cloze' ? { type: 'cloze', f: [String(c.text || ''), String(c.extra || '')], tags: c.tags || [] } : { type: 'basic', f: [String(c.front || ''), String(c.back || '')], tags: c.tags || [] })
+          .filter(x => x.f[0] && (x.type !== 'cloze' || clozeOrds(x.f[0]).length));
+        if (!items.length) throw new Error('vazio');
+        $('#aiout', b).innerHTML = `<div class="row" style="margin-bottom:6px"><b class="grow">${items.length} propostas</b><button class="btn small" id="aiall">Selecionar todas</button><button class="btn small primary" id="aiadd">Adicionar selecionadas</button></div>
+          <div class="ailist">${items.map((it, i) => `<label class="aiitem"><input type="checkbox" checked data-i="${i}"><div><div>${fmt(it.f[0], it.type === 'cloze' ? { n: 1, reveal: true } : null)}</div>${it.type === 'cloze' ? '' : `<div class="muted">${fmt(it.f[1])}</div>`}</div></label>`).join('')}</div>`;
+        typeset($('#aiout', b));
+        $('#aiall', b).onclick = () => $$('[data-i]', b).forEach(x => x.checked = true);
+        $('#aiadd', b).onclick = () => {
+          const deck = $('#aideck', b).value; let k = 0;
+          $$('[data-i]', b).forEach(x => { if (x.checked) { const it = items[+x.dataset.i]; addNote({ did: deck, type: it.type, f: it.f, tags: it.tags.map(t => String(t).replace(/\s+/g, '_')) }); k++; } });
+          toast(`${k} notas adicionadas`); m.close(); render();
+        };
+      } catch (e) {
+        if (e && e.code === 'not_granted') { SAMPLE = null; $('#aiout', b).innerHTML = '<p class="muted">A geração com IA não está disponível aqui.</p>'; }
+        else if (e && e.code === 'rate_limited') $('#aiout', b).innerHTML = '<p class="muted">Demasiados pedidos — espera um pouco e tenta de novo.</p>';
+        else $('#aiout', b).innerHTML = '<p class="muted">Não consegui gerar cartões desta vez. Tenta de novo ou reformula o texto.</p>';
+      }
+      btn.disabled = false; return false;
+    } }] });
+}
+
+/* ============================ ecrã: procurar ============================ */
+function parseQuery(q) {
+  const toks = []; const re = /(-?)(\w+:)?("([^"]*)"|\S+)/g; let m;
+  while ((m = re.exec(q || ''))) { const neg = !!m[1], key = m[2] ? m[2].slice(0, -1).toLowerCase() : null; const val = m[4] !== undefined ? m[4] : (m[2] ? m[3] : m[3]); toks.push({ neg, key, val: val.replace(/^"|"$/g, '') }); }
+  return toks;
+}
+function matchCard(c, toks) {
+  const n = S.notes[c.nid]; if (!n) return false; const d = S.decks[n.did]; const td = today();
+  return toks.every(t => {
+    let ok;
+    const v = norm(t.val);
+    if (t.key === 'deck') { const nm = norm(d ? d.name : ''); const pat = v.replace(/\*/g, ''); ok = v.endsWith('*') ? nm.startsWith(pat) : (nm === pat || nm.startsWith(pat + '::')); }
+    else if (t.key === 'tag') ok = n.tags.some(x => v.endsWith('*') ? norm(x).startsWith(v.slice(0, -1)) : norm(x) === v);
+    else if (t.key === 'is') ok = { new: c.s === 'new', learn: c.s === 'learn' || c.s === 'relearn', review: c.s === 'review', due: !c.susp && ((c.s === 'review' && c.due <= td) || ((c.s === 'learn' || c.s === 'relearn') && c.due <= Date.now())), suspended: !!c.susp, susp: !!c.susp, leech: n.tags.includes('sanguessuga'), buried: c.bury === td }[v] ?? false;
+    else if (t.key === 'type') ok = n.type === v;
+    else { const hay = norm(n.f.join(' ') + ' ' + n.tags.join(' ')); ok = hay.includes(norm((t.key ? t.key + ':' : '') + t.val)); }
+    return t.neg ? !ok : ok;
+  });
+}
+function viewBrowse(v) {
+  const q = VIEW.q ?? UI.browseQ ?? '';
+  const sort = UI.browseSort || 'added';
+  v.innerHTML = `<div class="row" style="margin-bottom:10px"><h1 class="grow" style="margin:0">Procurar</h1><span class="muted small" id="bcount"></span></div>
+    <div class="row" style="margin-bottom:10px"><input type="search" id="bq" class="grow" placeholder='Pesquisar… ex.: ohm  deck:MATE1  tag:exame  is:due  is:suspended  -is:new' value="${esc(q)}">
+      <select id="bsort"><option value="added">Mais recentes</option><option value="due">Próxima revisão</option><option value="ivl">Intervalo</option><option value="lapses">Mais erros</option><option value="ease">Menor facilidade</option><option value="az">A → Z</option></select></div>
+    <div class="row" id="bulk" style="margin-bottom:8px;display:none"><b id="selc"></b><button class="btn small" data-b="cram">⚡ Estudar selecionados</button><button class="btn small" data-b="move">Mover…</button><button class="btn small" data-b="susp">Suspender / reativar</button><button class="btn small" data-b="reset">Esquecer (voltar a novo)</button><button class="btn small" data-b="tag">+ Etiqueta</button><button class="btn small danger" data-b="del">Eliminar notas</button><button class="btn small ghost" data-b="none">Limpar seleção</button></div>
+    <div class="split"><div class="scroll" id="blist"></div><div id="bside" class="panel"><p class="muted" style="margin:0">Escolhe um cartão para ver e editar.</p></div></div>`;
+  $('#bsort', v).value = sort;
+  let sel = new Set(), active = null, limit = 200, results = [];
+  const run = () => {
+    const toks = parseQuery($('#bq', v).value); UI.browseQ = $('#bq', v).value; UI.browseSort = $('#bsort', v).value; saveUI(); VIEW.q = undefined;
+    results = Object.values(S.cards).filter(c => matchCard(c, toks));
+    const s = $('#bsort', v).value; const nt = c => S.notes[c.nid];
+    const dueKey = c => c.s === 'new' ? 1e12 + c.due : c.s === 'review' ? c.due * DAYMS : c.due;
+    results.sort(s === 'due' ? (a, b) => dueKey(a) - dueKey(b) : s === 'ivl' ? (a, b) => b.ivl - a.ivl : s === 'lapses' ? (a, b) => b.lapses - a.lapses : s === 'ease' ? (a, b) => (a.ease || 9999) - (b.ease || 9999)
+      : s === 'az' ? (a, b) => plain(nt(a).f[0]).localeCompare(plain(nt(b).f[0]), 'pt') : (a, b) => nt(b).c - nt(a).c || a.ord - b.ord);
+    draw();
+  };
+  const dueText = c => {
+    if (c.susp) return '(suspenso)';
+    if (c.s === 'new') return 'Novo #' + c.due;
+    if (c.s === 'review') return dayLabel(c.due, { day: 'numeric', month: 'short', year: '2-digit' });
+    return new Date(c.due).toLocaleString('pt-PT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  };
+  const draw = () => {
+    $('#bcount', v).textContent = `${results.length} ${results.length === 1 ? 'cartão' : 'cartões'}`;
+    const rows = results.slice(0, limit).map(c => { const n = S.notes[c.nid]; const sd = n.type === 'reversed' && c.ord === 1 ? [n.f[1], n.f[0]] : n.f; return `<tr data-c="${c.id}" class="${sel.has(c.id) ? 'sel' : ''} ${c.susp ? 'susp' : ''}">
+      <td style="width:28px"><input type="checkbox" data-ck="${c.id}" ${sel.has(c.id) ? 'checked' : ''}></td><td>${esc(plain(n.type === 'cloze' ? n.f[0] : sd[0], 70))}</td><td>${esc(plain(n.type === 'cloze' ? n.f[1] : sd[1], 40))}</td>
+      <td>${esc(S.decks[n.did] ? shortName(S.decks[n.did]) : '?')}</td><td>${dueText(c)}</td><td>${c.s === 'review' ? fmtIvlDays(c.ivl) : ''}</td><td>${c.lapses || ''}</td></tr>`; }).join('');
+    $('#blist', v).innerHTML = results.length ? `<table class="btable"><thead><tr><th><input type="checkbox" id="ckall"></th><th>Pergunta</th><th>Resposta</th><th>Baralho</th><th>Próxima</th><th>Int.</th><th>Erros</th></tr></thead><tbody>${rows}</tbody></table>
+      ${results.length > limit ? `<div style="padding:10px;text-align:center"><button class="btn small" id="more">Mostrar mais (${results.length - limit})</button></div>` : ''}` : '<p class="muted" style="padding:16px">Nenhum cartão encontrado.</p>';
+    $$('tr[data-c]', v).forEach(tr => tr.onclick = e => { if (e.target.matches('input')) return; active = tr.dataset.c; side(); $$('tr[data-c]', v).forEach(x => x.style.outline = x.dataset.c === active ? '2px solid var(--accent)' : ''); });
+    $$('[data-ck]', v).forEach(ck => ck.onchange = () => { ck.checked ? sel.add(ck.dataset.ck) : sel.delete(ck.dataset.ck); ck.closest('tr').classList.toggle('sel', ck.checked); bulkBar(); });
+    const ca = $('#ckall', v); if (ca) ca.onchange = () => { if (ca.checked) results.forEach(c => sel.add(c.id)); else sel.clear(); draw(); bulkBar(); };
+    const mo = $('#more', v); if (mo) mo.onclick = () => { limit += 300; draw(); };
+    bulkBar();
+  };
+  const bulkBar = () => { $('#bulk', v).style.display = sel.size ? 'flex' : 'none'; $('#selc', v).textContent = sel.size + ' selecionados'; };
+  const side = () => {
+    const c = S.cards[active]; const box = $('#bside', v);
+    if (!c) { box.innerHTML = '<p class="muted" style="margin:0">Escolhe um cartão para ver e editar.</p>'; return; }
+    const n = S.notes[c.nid];
+    box.innerHTML = `<div class="row" style="margin-bottom:6px"><b class="grow">${TYPES[n.type]}</b><span class="pill">${c.susp ? 'suspenso' : { new: 'novo', learn: 'aprendizagem', relearn: 'reaprendizagem', review: 'revisão' }[c.s]}</span></div>
+      <div id="sed">${editorHTML({ type: n.type, did: n.did, f: n.f, tags: n.tags })}</div>
+      <div class="row" style="margin-top:10px"><button class="btn primary small" id="ssave">Guardar</button><button class="btn small" id="ssusp">${c.susp ? 'Reativar' : 'Suspender'}</button><button class="btn small" id="sreset">Esquecer</button><button class="btn small danger" id="sdel">Eliminar</button></div>
+      <h3>Informação</h3><div class="small muted">Adicionado: ${new Date(n.c).toLocaleDateString('pt-PT')} · Revisões: ${c.reps} · Erros: ${c.lapses}${c.ease ? ' · Facilidade: ' + Math.round(c.ease / 10) + '%' : ''}${c.s === 'review' ? ' · Intervalo: ' + fmtIvlDays(c.ivl) : ''}${c.fs > 0 ? ` · Estabilidade: ${fmtIvlDays(Math.max(1, Math.round(c.fs)))} · Dificuldade: ${Math.round((c.fd - 1) / 9 * 100)}%` : ''}${retrievability(c) != null ? ` · Probabilidade de te lembrares hoje: ${Math.round(retrievability(c) * 100)}%` : ''}</div>
+      ${(c.h || []).length ? `<table class="btable" style="margin-top:8px"><thead><tr><th>Data</th><th>Resposta</th><th>Intervalo</th><th>Tempo</th></tr></thead><tbody>${c.h.slice().reverse().map(r => `<tr style="cursor:default"><td>${new Date(r[0]).toLocaleString('pt-PT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td><td>${['', 'De novo', 'Difícil', 'Bom', 'Fácil'][r[1]]}</td><td>${r[2] >= 0 ? fmtIvlDays(r[2]) : fmtMin(-r[2] / 60)}</td><td>${r[4] != null ? r[4] + 's' : ''}</td></tr>`).join('')}</tbody></table>` : ''}`;
+    const sed = $('#sed', box); wireEditor(sed, () => { }, n);
+    $('#ssave', box).onclick = () => { const ed = readEditor(sed); const err = validateEditor(ed); if (err) return toast(err); updateNote(n.id, ed); toast('Guardado'); run(); if (!S.cards[active]) active = cardsOfNote(n.id)[0]?.id; side(); };
+    $('#ssusp', box).onclick = () => { c.susp = c.susp ? 0 : 1; touchCard(c); run(); side(); };
+    $('#sreset', box).onclick = async () => { if (!(await confirmBox('Voltar este cartão ao estado "novo"? O histórico de agendamento é apagado.', 'Esquecer'))) return; resetCard(c); run(); side(); };
+    $('#sdel', box).onclick = async () => { if (!(await confirmBox('Eliminar esta nota e os seus cartões?', 'Eliminar', true))) return; deleteNotes([n.id]); active = null; run(); side(); };
+  };
+  $('#bq', v).addEventListener('input', debounce(run, 220));
+  $('#bsort', v).onchange = run;
+  $$('[data-b]', v).forEach(b => b.onclick = async () => {
+    const ids = [...sel].filter(id => S.cards[id]); const act = b.dataset.b;
+    if (act === 'none') { sel.clear(); draw(); return; }
+    if (act === 'cram') { startCram(ids, ids.length + ' cartões selecionados'); return; }
+    if (act === 'move') {
+      const m = modal({ title: 'Mover ' + ids.length + ' cartões', body: `<label class="f">Para o baralho</label><select id="mv" style="width:100%">${deckOptions(null)}</select><div class="hint">As notas inteiras são movidas (incluindo os cartões irmãos).</div>`,
+        actions: [{ label: 'Cancelar' }, { label: 'Mover', kind: 'primary', onClick: bd => { const did = $('#mv', bd).value; for (const nid of new Set(ids.map(i => S.cards[i].nid))) { S.notes[nid].did = did; touchNote(nid); } run(); toast('Movido'); } }] });
+    }
+    if (act === 'susp') { const allS = ids.every(i => S.cards[i].susp); ids.forEach(i => { S.cards[i].susp = allS ? 0 : 1; touchCard(S.cards[i]); }); run(); toast(allS ? 'Reativados' : 'Suspensos'); }
+    if (act === 'reset') { if (!(await confirmBox(`Voltar ${ids.length} cartões ao estado "novo"?`, 'Esquecer'))) return; ids.forEach(i => resetCard(S.cards[i])); run(); }
+    if (act === 'tag') { const tg = await promptBox('Adicionar etiqueta', 'Etiqueta', ''); if (!tg) return; for (const nid of new Set(ids.map(i => S.cards[i].nid))) { const n = S.notes[nid]; tg.split(/\s+/).forEach(t => { if (t && !n.tags.includes(t)) n.tags.push(t); }); touchNote(nid); } run(); }
+    if (act === 'del') { const nids = [...new Set(ids.map(i => S.cards[i].nid))]; if (!(await confirmBox(`Eliminar ${nids.length} notas (e todos os seus cartões)?`, 'Eliminar', true))) return; deleteNotes(nids); sel.clear(); active = null; run(); side(); }
+  });
+  run();
+}
+function resetCard(c) { Object.assign(c, { s: 'new', due: S.meta.pos++, ivl: 0, ease: 0, step: 0, reps: 0, lapses: 0, bury: 0, h: [] }); touchCard(c); markDirty('meta'); }
+function debounce(f, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; }
+
+/* ============================ estatísticas ============================ */
+function allDays() { const out = {}; for (const L of Object.values(S.logs)) Object.assign(out, L.days || {}); return out; }
+function statsToday() { const r = allDays()[dayKey(today())] || {}; return { n: r.n || 0, t: r.t || 0, a: r.a || 0, rv: r.rv || 0, ok: r.ok || 0, mrv: r.mrv || 0, mok: r.mok || 0 }; }
+function streak() {
+  const D = allDays(); let td = today(), k = 0;
+  if (!(D[dayKey(td)] && D[dayKey(td)].n)) td--;
+  while (D[dayKey(td)] && D[dayKey(td)].n) { k++; td--; }
+  return k;
+}
+function fmtDur(ms) { const m = Math.round(ms / 60000); if (m < 1) return Math.round(ms / 1000) + ' s'; if (m < 60) return m + ' min'; return Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; }
+function heatmap(nDays) {
+  const D = allDays(); const td = today();
+  const start = td - nDays + 1; const startDow = (new Date(start * DAYMS).getUTCDay() + 6) % 7; // segunda=0
+  const first = start - startDow; const weeks = Math.ceil((td - first + 1) / 7);
+  const vals = []; for (let d = start; d <= td; d++) vals.push((D[dayKey(d)] || {}).n || 0);
+  const nz = vals.filter(x => x > 0).sort((a, b) => a - b); const qt = p => nz.length ? nz[Math.min(nz.length - 1, Math.floor(p * nz.length))] : 1;
+  const th = [qt(0.25), qt(0.5), qt(0.75)];
+  const lvl = x => !x ? 0 : x <= th[0] ? 1 : x <= th[1] ? 2 : x <= th[2] ? 3 : 4;
+  const cs = 13, gap = 3, W = weeks * (cs + gap) + 24, H = 7 * (cs + gap) + 18;
+  let rects = '', months = '';
+  let lastM = -1;
+  for (let w = 0; w < weeks; w++) {
+    for (let i = 0; i < 7; i++) {
+      const d = first + w * 7 + i; if (d < start || d > td) continue;
+      const x = (D[dayKey(d)] || {}).n || 0;
+      rects += `<rect x="${24 + w * (cs + gap)}" y="${16 + i * (cs + gap)}" width="${cs}" height="${cs}" rx="2" fill="var(--${['heat0', 'h1', 'h2', 'h3', 'h4'][lvl(x)]})" ${d === td ? 'stroke="var(--text2)" stroke-width="1"' : ''} data-tip="${dayLabel(d, { weekday: 'short', day: 'numeric', month: 'short' })}: ${x} ${x === 1 ? 'revisão' : 'revisões'}"></rect>`;
+    }
+    const m = new Date((first + w * 7) * DAYMS).getUTCMonth();
+    if (m !== lastM && w < weeks - 1) { months += `<text x="${24 + w * (cs + gap)}" y="10">${new Date((first + w * 7 + 6) * DAYMS).toLocaleDateString('pt-PT', { month: 'short', timeZone: 'UTC' }).replace('.', '')}</text>`; lastM = m; }
+  }
+  const dl = ['S', '', 'Q', '', 'S', '', 'D'].map((t, i) => t ? `<text x="4" y="${16 + i * (cs + gap) + 10}">${t}</text>` : '').join('');
+  return `<div style="overflow-x:auto"><svg class="chart heat" viewBox="0 0 ${W} ${H}" style="min-width:${Math.min(W, 640)}px;max-width:${W * 1.4}px">${months}${dl}${rects}</svg></div>
+   <div class="legend" style="justify-content:flex-end">Menos <i style="background:var(--heat0)"></i><i style="background:var(--h1)"></i><i style="background:var(--h2)"></i><i style="background:var(--h3)"></i><i style="background:var(--h4)"></i> Mais</div>`;
+}
+function barChart(vals, labels, { color = 'var(--accent)', tipf = (v, l) => l + ': ' + v, every = 5, height = 130 } = {}) {
+  const W = 640, H = height, pl = 34, pb = 22, pt = 8;
+  const max = Math.max(4, ...vals); const nice = niceMax(max);
+  const bw = (W - pl) / vals.length;
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">`;
+  for (let i = 0; i <= 2; i++) { const y = pt + (H - pt - pb) * (1 - i / 2); s += `<line class="grid" x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke-width="1"/><text x="${pl - 6}" y="${y + 4}" text-anchor="end">${Math.round(nice * i / 2)}</text>`; }
+  vals.forEach((v, i) => {
+    const h = (H - pt - pb) * v / nice, x = pl + i * bw + 1, w = Math.max(1, bw - 2), y = H - pb - h;
+    if (v > 0) s += `<path d="M${x},${H - pb}V${y + Math.min(4, h)}q0,-${Math.min(4, h)} ${Math.min(4, w / 2)},-${Math.min(4, h)}H${x + w - Math.min(4, w / 2)}q${Math.min(4, w / 2)},0 ${Math.min(4, w / 2)},${Math.min(4, h)}V${H - pb}Z" fill="${color}"/>`;
+    s += `<rect x="${pl + i * bw}" y="${pt}" width="${bw}" height="${H - pt - pb}" fill="transparent" data-tip="${esc(tipf(v, labels[i]))}"/>`;
+    if (i % every === 0) s += `<text x="${pl + i * bw + bw / 2}" y="${H - 6}" text-anchor="middle">${esc(labels[i])}</text>`;
+  });
+  return s + '</svg>';
+}
+function niceMax(m) { const p = Math.pow(10, Math.floor(Math.log10(m))); for (const k of [1, 2, 2.5, 5, 10]) if (k * p >= m) return k * p; return m; }
+function viewStats(v) {
+  const sel = VIEW.deck ?? UI.statsDeck ?? '';
+  const ids = sel && S.decks[sel] ? new Set(descendants(sel)) : null;
+  const cards = Object.values(S.cards).filter(c => !ids || ids.has(deckOfCard(c)));
+  const td = today();
+  // estados
+  const st = { new: 0, learn: 0, young: 0, mature: 0, susp: 0 };
+  for (const c of cards) { if (c.susp) st.susp++; else if (c.s === 'new') st.new++; else if (c.s !== 'review') st.learn++; else if (c.ivl >= 21) st.mature++; else st.young++; }
+  // previsão
+  const fc = new Array(31).fill(0);
+  for (const c of cards) if (!c.susp && c.s === 'review') { const k = Math.max(0, c.due - td); if (k <= 30) fc[k]++; }
+  const fcl = fc.map((_, i) => i === 0 ? 'hoje' : i === 1 ? 'amanhã' : '+' + i);
+  // histórico (todas as decks — os registos são globais)
+  const D = allDays(); const hv = [], hl = [];
+  for (let d = td - 29; d <= td; d++) { hv.push((D[dayKey(d)] || {}).n || 0); hl.push(dayLabel(d)); }
+  let rv = 0, ok = 0, mrv = 0, mok = 0, tt = 0, tn = 0;
+  for (let d = td - 29; d <= td; d++) { const r = D[dayKey(d)] || {}; rv += r.rv || 0; ok += r.ok || 0; mrv += r.mrv || 0; mok += r.mok || 0; tt += r.t || 0; tn += r.n || 0; }
+  const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '—';
+  const t = statsToday();
+  // intervalos
+  const bins = [['1d', 1], ['2–3d', 3], ['4–7d', 7], ['1–2 sem', 14], ['2–4 sem', 30], ['1–3 m', 90], ['3–6 m', 180], ['6–12 m', 365], ['> 1 a', 1e9]];
+  const iv = bins.map(() => 0); for (const c of cards) if (c.s === 'review' && !c.susp) { const i = bins.findIndex(b => c.ivl <= b[1]); iv[i]++; }
+  const total = cards.length || 1;
+  const seg = [['Novos', st.new, 'var(--new)'], ['Aprendizagem', st.learn, 'var(--learn)'], ['Jovens (<21d)', st.young, '#1baf7a'], ['Maduros (≥21d)', st.mature, 'var(--review)'], ['Suspensos', st.susp, '#eda100']];
+  let x = 0;
+  const stack = `<svg class="chart" viewBox="0 0 640 26">${seg.map(([l, n, c]) => { const w = 640 * n / total; const r = n ? `<rect x="${x}" y="0" width="${Math.max(0, w - 2)}" height="26" rx="4" fill="${c}" data-tip="${l}: ${n} (${Math.round(100 * n / total)}%)"/>` : ''; x += w; return r; }).join('')}</svg>
+    <div class="legend">${seg.map(([l, n, c]) => `<span><i style="background:${c}"></i>${l} <b style="color:var(--text)">${n}</b></span>`).join('')}</div>`;
+  v.innerHTML = `<div class="row" style="margin-bottom:12px"><h1 class="grow" style="margin:0">Estatísticas</h1><select id="sdeck">${deckOptions(sel, { all: true })}</select></div>
+   <div class="kpis">
+     <div class="kpi"><div class="k">Hoje</div><div class="v">${t.n}</div><div class="k">cartões · ${fmtDur(t.t)}</div></div>
+     <div class="kpi"><div class="k">Acertos hoje (revisões)</div><div class="v">${pct(t.ok, t.rv)}</div><div class="k">${t.a} "De novo"</div></div>
+     <div class="kpi"><div class="k">Retenção 30 dias</div><div class="v">${pct(ok, rv)}</div><div class="k">maduros: ${pct(mok, mrv)}</div></div>
+     <div class="kpi"><div class="k">Sequência</div><div class="v">${streak()}</div><div class="k">dias seguidos</div></div>
+     <div class="kpi"><div class="k">Tempo médio</div><div class="v">${tn ? (tt / tn / 1000).toFixed(1).replace('.', ',') + ' s' : '—'}</div><div class="k">por cartão (30 dias)</div></div>
+   </div>
+   <div class="panel" style="margin-top:12px"><b>Cartões</b> <span class="muted small">· ${cards.length} no total</span><div style="margin-top:10px">${stack}</div></div>
+   <div class="panel" style="margin-top:12px"><b>Previsão de revisões</b> <span class="muted small">· próximos 30 dias</span>${barChart(fc, fcl, { color: 'var(--review)', every: 5, tipf: (v, l) => `${l}: ${v} ${v === 1 ? 'revisão' : 'revisões'}` })}</div>
+   <div class="panel" style="margin-top:12px"><b>Revisões por dia</b> <span class="muted small">· últimos 30 dias, todos os baralhos</span>${barChart(hv, hl, { every: 5, tipf: (v, l) => `${l}: ${v} ${v === 1 ? 'cartão' : 'cartões'}` })}</div>
+   <div class="panel" style="margin-top:12px"><b>Intervalos</b> <span class="muted small">· cartões em revisão</span>${barChart(iv, bins.map(b => b[0]), { every: 1, color: 'var(--h3)', height: 120, tipf: (v, l) => `${l}: ${v}` })}</div>
+   <div class="panel" style="margin-top:12px"><b>Calendário</b> <span class="muted small">· último ano</span><div style="margin-top:8px">${heatmap(365)}</div></div>`;
+  $('#sdeck', v).onchange = e => { UI.statsDeck = e.target.value; saveUI(); VIEW.deck = e.target.value; render(); };
+}
+
+/* ============================ definições e dados ============================ */
+function viewSettings(v) {
+  const st = settings(); const cf = Object.assign({}, DEF_CONF, S.meta.conf || {});
+  const f = (k, label, val, hint = '') => `<div><label class="f">${label}</label><input type="text" data-k="${k}" value="${esc(val)}" style="width:100%">${hint ? `<div class="hint">${hint}</div>` : ''}</div>`;
+  const nN = Object.keys(S.notes).length, nC = Object.keys(S.cards).length, nM = Object.keys(S.media).length;
+  v.innerHTML = `<h1>Definições</h1>
+   <div class="panel"><h3 style="margin-top:0">Aparência e estudo</h3><div class="grid2">
+     <div><label class="f">Tema</label><select id="th" style="width:100%"><option value="auto">Automático</option><option value="light">Claro</option><option value="dark">Escuro</option></select></div>
+     <div><label class="f">Tamanho do texto dos cartões: <b id="csv">${st.cardSize}px</b></label><input type="range" id="cs" min="14" max="40" value="${st.cardSize}" style="width:100%"></div>
+     <div><label class="f">O dia começa às (hora)</label><input type="number" id="ro" min="0" max="23" value="${st.rollover}" style="width:100%"><div class="hint">Como no Anki: às 4h, estudar à 1h da manhã ainda conta como "ontem".</div></div>
+     <div><label class="f">Aprender antecipadamente (minutos)</label><input type="number" id="la" min="0" max="120" value="${st.learnAhead}" style="width:100%"><div class="hint">Mostra cartões em aprendizagem mais cedo quando não há mais nada.</div></div>
+     <label class="row small"><input type="checkbox" id="bur" ${st.buryRelated ? 'checked' : ''}> Adiar cartões irmãos para o dia seguinte (ex.: o invertido)</label>
+     <label class="row small"><input type="checkbox" id="siv" ${st.showIvl ? 'checked' : ''}> Mostrar o próximo intervalo nos botões</label>
+     <label class="row small"><input type="checkbox" id="swp" ${st.swipe ? 'checked' : ''}> No iPad/telemóvel: tocar para ver a resposta e deslizar para responder</label>
+     <div><label class="f">Meta diária (cartões)</label><input type="number" id="dg" min="1" max="2000" value="${st.dailyGoal}" style="width:100%"></div>
+   </div><div class="row" style="margin-top:12px"><button class="btn primary" id="sv1">Guardar</button></div></div>
+   <div class="panel" style="margin-top:12px"><h3 style="margin-top:0">Opções predefinidas dos baralhos</h3><p class="muted small" style="margin-top:0">Aplicam-se a todos os baralhos que não tenham opções próprias.</p><div class="grid2" id="gconf">
+    <div><label class="f">Algoritmo de agendamento</label><select data-k="algo" style="width:100%"><option value="fsrs">FSRS — moderno, mais preciso (recomendado)</option><option value="sm2">SM-2 — o clássico do Anki</option></select></div>
+    ${f('retention', 'Retenção desejada (%) — FSRS', Math.round(cf.retention * 100), '90% é o equilíbrio ideal; mais alto = mais revisões')}
+    ${f('newPerDay', 'Novos cartões por dia', cf.newPerDay)}${f('revPerDay', 'Revisões máximas por dia', cf.revPerDay)}
+    ${f('steps', 'Passos de aprendizagem (minutos)', cf.steps.join(' '))}${f('relearnSteps', 'Passos de reaprendizagem (minutos)', cf.relearnSteps.join(' '))}
+    ${f('gradIvl', 'Intervalo de graduação (dias)', cf.gradIvl)}${f('easyIvl', 'Intervalo "Fácil" (dias)', cf.easyIvl)}
+    ${f('initEase', 'Facilidade inicial (%)', cf.initEase / 10)}${f('easyBonus', 'Bónus de "Fácil"', cf.easyBonus)}
+    ${f('hardMult', 'Multiplicador de "Difícil"', cf.hardMult)}${f('ivlMod', 'Modificador de intervalo', cf.ivlMod)}
+    ${f('maxIvl', 'Intervalo máximo (dias)', cf.maxIvl)}${f('lapseMult', 'Novo intervalo após erro (×)', cf.lapseMult)}
+    <div><label class="f">Ordem dos novos</label><select data-k="newOrder" style="width:100%"><option value="added">Pela ordem em que foram adicionados</option><option value="random">Aleatória</option></select></div>
+    ${f('leech', 'Limite de sanguessuga (erros)', cf.leech)}
+   </div><div class="row" style="margin-top:12px"><button class="btn primary" id="sv2">Guardar predefinições</button><button class="btn" id="rs2">Repor valores do Anki</button></div></div>
+   <div class="panel" style="margin-top:12px"><h3 style="margin-top:0">Dados</h3>
+    <p class="small" style="margin-top:0">${MODE === 'cloud' ? '☁︎ Os teus cartões ficam guardados na tua conta Claude e sincronizam entre dispositivos (computador, iPad…) quando abres esta página.' : '💾 Os teus cartões estão guardados apenas neste navegador. Faz cópias de segurança com regularidade.'}</p>
+    <p class="muted small">${nN} notas · ${nC} cartões · ${nM} imagens · ${Object.keys(S.decks).length} baralhos</p>
+    <div class="row"><button class="btn" id="exp">⇩ Cópia de segurança (JSON)</button><button class="btn" id="imp">⇧ Importar…</button><button class="btn danger" id="wipe">Apagar tudo</button></div></div>
+   <div class="panel" style="margin-top:12px"><h3 style="margin-top:0">Atalhos de teclado</h3><div class="small grid2">
+    <div><span class="kbd">espaço</span> mostrar resposta / Bom</div><div><span class="kbd">1</span>–<span class="kbd">4</span> De novo · Difícil · Bom · Fácil</div>
+    <div><span class="kbd">Z</span> desfazer · <span class="kbd">E</span> editar</div><div><span class="kbd">-</span> adiar · <span class="kbd">@</span> suspender</div>
+    <div><span class="kbd">D</span> baralhos · <span class="kbd">A</span> adicionar</div><div><span class="kbd">B</span> procurar · <span class="kbd">T</span> estatísticas</div>
+    <div><span class="kbd">Ctrl</span>+<span class="kbd">Enter</span> adicionar cartão</div><div><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">C</span> omissão (cloze)</div></div></div>`;
+  $('#th', v).value = st.theme; $('[data-k="newOrder"]', v).value = cf.newOrder; $('#gconf [data-k="algo"]', v).value = cf.algo;
+  $('#cs', v).oninput = e => { $('#csv', v).textContent = e.target.value + 'px'; document.documentElement.style.setProperty('--card-size', e.target.value + 'px'); };
+  $('#th', v).onchange = e => { S.meta.settings.theme = e.target.value; lsSet(LS_THEME, e.target.value); applyTheme(); markDirty('meta'); };
+  $('#sv1', v).onclick = () => {
+    Object.assign(S.meta.settings, { theme: $('#th', v).value, cardSize: +$('#cs', v).value, rollover: Math.max(0, Math.min(23, parseInt($('#ro', v).value, 10) || 0)), learnAhead: Math.max(0, Math.min(120, parseInt($('#la', v).value, 10) || 0)), buryRelated: $('#bur', v).checked, showIvl: $('#siv', v).checked, swipe: $('#swp', v).checked, dailyGoal: Math.max(1, parseInt($('#dg', v).value, 10) || 50) });
+    lsSet(LS_THEME, S.meta.settings.theme); markDirty('meta'); applyTheme(); toast('Definições guardadas');
+  };
+  $('#sv2', v).onclick = () => { const c = readConf($('#gconf', v)); if (!c) return; S.meta.conf = c; markDirty('meta'); toast('Predefinições guardadas'); };
+  $('#rs2', v).onclick = () => { S.meta.conf = {}; markDirty('meta'); render(); toast('Valores repostos'); };
+  $('#exp', v).onclick = () => exportBackup();
+  $('#imp', v).onclick = importDlg;
+  $('#wipe', v).onclick = () => {
+    const m = modal({ title: 'Apagar tudo', body: `<p style="margin-top:0">Isto elimina <b>todos</b> os baralhos, cartões, imagens e estatísticas${MODE === 'cloud' ? ' da tua conta' : ''}. Não pode ser desfeito.</p><label class="f">Escreve <b>APAGAR</b> para confirmar</label><input type="text" style="width:100%">`,
+      actions: [{ label: 'Cancelar' }, { label: 'Apagar tudo', kind: 'danger', onClick: b => { if ($('input', b).value.trim() !== 'APAGAR') { toast('Escreve APAGAR'); return false; } wipeAll(); } }] });
+  };
+}
+function wipeAll() {
+  const ids = allDocIds();
+  S = emptyState(); resetIndexes(); ids.forEach(id => dirty.add(id)); scheduleFlush(50);
+  for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith('memo.m.')) try { localStorage.removeItem(k); } catch (e) { } }
+  ST = null; go('decks'); toast('Tudo apagado');
+}
+function backupObject(deckIds) {
+  const set = deckIds ? new Set(deckIds.flatMap(descendants)) : null;
+  const notes = Object.values(S.notes).filter(n => !set || set.has(n.did));
+  const nidSet = new Set(notes.map(n => n.id));
+  const cards = Object.values(S.cards).filter(c => nidSet.has(c.nid));
+  const media = {}; for (const n of notes) for (const m of mediaIn(n)) if (S.media[m]) media[m] = S.media[m];
+  const decks = Object.values(S.decks).filter(d => !set || set.has(d.id) || (set && [...set].some(x => S.decks[x].name.startsWith(d.name + '::'))));
+  return { app: 'memo', version: 1, exported: new Date().toISOString(), decks, notes, cards, media, ...(deckIds ? {} : { meta: { conf: S.meta.conf, settings: S.meta.settings }, logs: S.logs }) };
+}
+async function saveFile(filename, text, mime = 'application/json') {
+  if (DOWNLOADS) {
+    try { await DOWNLOADS.save({ filename, data: text }); return; } catch (e) { if (e && (e.code === 'declined' || e.code === 'cancelled')) return; }
+  }
+  if (!(window.claude && window.claude.use)) {
+    try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: mime })); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); return; } catch (e) { }
+  }
+  const m = modal({ title: 'Exportar — ' + filename, wide: true, body: `<p class="muted small" style="margin-top:0">Copia o conteúdo e guarda-o num ficheiro com o nome <b>${esc(filename)}</b>.</p><textarea rows="12" readonly style="font-family:ui-monospace,monospace;font-size:12px">${esc(text.length > 2e6 ? text.slice(0, 2e6) + '\n…(cortado — demasiado grande para mostrar)' : text)}</textarea>`,
+    actions: [{ label: 'Fechar' }, { label: 'Copiar', kind: 'primary', onClick: async () => { try { await navigator.clipboard.writeText(text); toast('Copiado'); } catch (e) { $('textarea', m.body).select(); toast('Seleciona e copia com Ctrl+C'); } return false; } }] });
+}
+function exportBackup() { const d = new Date().toISOString().slice(0, 10); saveFile(`memo-backup-${d}.json`, JSON.stringify(backupObject(null))); }
+function exportDeckDlg(id) {
+  const d = S.decks[id];
+  const m = modal({ title: 'Exportar ' + d.name, body: `<div class="menu"><button data-x="json">Baralho Memo (.json) — inclui imagens e progresso</button><button data-x="tsv">Texto separado por tabulações (.txt) — abre no Anki e no Excel</button></div>` });
+  $$('[data-x]', m.body).forEach(b => b.onclick = () => {
+    m.close(); const safe = d.name.replace(/[^\w\-]+/g, '_');
+    if (b.dataset.x === 'json') saveFile(safe + '.memo.json', JSON.stringify(backupObject([id])));
+    else {
+      const set = new Set(descendants(id));
+      const lines = Object.values(S.notes).filter(n => set.has(n.did)).map(n => [n.f[0], n.f[1], n.tags.join(' ')].map(x => String(x).replace(/\t/g, ' ').replace(/\r?\n/g, '<br>')).join('\t'));
+      saveFile(safe + '.txt', '#separator:tab\n#html:true\n#tags column:3\n' + lines.join('\n'), 'text/plain');
+    }
+  });
+}
+function importDlg() {
+  const m = modal({ title: 'Importar', body: `<div class="menu">
+    <button data-x="apkg">📦 Baralho do Anki (.apkg / .colpkg)</button>
+    <button data-x="txt">📄 Texto ou CSV (frente; verso; etiquetas)</button>
+    <button data-x="json">🗂 Cópia de segurança ou baralho do Memo (.json)</button></div>
+    <div class="hint">Dica: no AnkiWeb há milhares de baralhos partilhados para descarregar em .apkg.</div>` });
+  $$('[data-x]', m.body).forEach(b => b.onclick = () => {
+    m.close(); const fp = $('#filepick'); fp.value = '';
+    fp.accept = { apkg: '.apkg,.colpkg', txt: '.txt,.csv,.tsv,text/plain,text/csv', json: '.json,application/json' }[b.dataset.x];
+    fp.onchange = () => { const f = fp.files[0]; if (!f) return; ({ apkg: importApkg, txt: importText, json: importJson })[b.dataset.x](f); };
+    fp.click();
+  });
+}
+async function importJson(file) {
+  try {
+    const o = JSON.parse(await file.text());
+    if (o.app !== 'memo') throw new Error('formato');
+    const ok = await confirmBox(`Importar <b>${(o.notes || []).length}</b> notas e <b>${(o.decks || []).length}</b> baralhos? As notas com o mesmo identificador são substituídas.`, 'Importar');
+    if (!ok) return;
+    const deckMap = {};
+    for (const d of o.decks || []) { const ex = deckByName(d.name); if (ex) deckMap[d.id] = ex.id; else { S.decks[d.id] = { id: d.id, name: d.name, created: d.created || Date.now(), conf: d.conf || null, desc: d.desc || '' }; deckMap[d.id] = d.id; } }
+    for (const [k, v] of Object.entries(o.media || {})) { S.media[k] = v; markDirty('m_' + k); }
+    const byNote = {}; for (const c of o.cards || []) (byNote[c.nid] = byNote[c.nid] || []).push(c);
+    for (const n of o.notes || []) {
+      if (S.notes[n.id]) deleteNotes([n.id]);
+      const note = Object.assign({}, n, { did: deckMap[n.did] || ensureDeck('Importado') }); S.notes[note.id] = note; IDX.cardsOf[note.id] = [];
+      assignChunk(note.id);
+      for (const c of byNote[n.id] || []) { S.cards[c.id] = c; IDX.cardsOf[note.id].push(c.id); }
+      if (!IDX.cardsOf[note.id].length) syncCards(note);
+      touchNote(note.id);
+    }
+    if (o.meta) { if (o.meta.conf) S.meta.conf = o.meta.conf; if (o.meta.settings) S.meta.settings = Object.assign({}, S.meta.settings, o.meta.settings); }
+    if (o.logs) for (const [ym, L] of Object.entries(o.logs)) { const cur = S.logs[ym] || { days: {} }; S.logs[ym] = { days: Object.assign({}, cur.days, L.days) }; markDirty('log_' + ym); }
+    S.meta.pos = Math.max(S.meta.pos, ...Object.values(S.cards).filter(c => c.s === 'new').map(c => c.due + 1), 1);
+    markDirty('decks'); markDirty('meta'); applyTheme(); go('decks'); toast('Importação concluída');
+  } catch (e) { toast('Ficheiro inválido — não é uma cópia do Memo.'); }
+}
+function parseDelimited(text) {
+  const lines = text.replace(/^﻿/, '').split(/\r?\n/);
+  const meta = {}; const body = [];
+  for (const l of lines) { const m = l.match(/^#(\w[\w ]*):(.*)$/); if (m) meta[m[1].trim().toLowerCase()] = m[2].trim(); else if (l.trim()) body.push(l); }
+  let sep = { tab: '\t', semicolon: ';', comma: ',', pipe: '|', space: ' ' }[(meta.separator || '').toLowerCase()];
+  if (!sep) { const s = body.slice(0, 20).join('\n'); sep = s.includes('\t') ? '\t' : (s.split(';').length > s.split(',').length ? ';' : ','); }
+  const rows = [];
+  const full = body.join('\n');
+  let row = [], cur = '', q = false;
+  for (let i = 0; i < full.length; i++) {
+    const ch = full[i];
+    if (q) { if (ch === '"') { if (full[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+    else if (ch === '"' && cur === '') q = true;
+    else if (ch === sep) { row.push(cur); cur = ''; }
+    else if (ch === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; }
+    else cur += ch;
+  }
+  row.push(cur); if (row.some(x => x !== '')) rows.push(row);
+  return { rows, meta };
+}
+async function importText(file) {
+  const text = await file.text(); const { rows, meta } = parseDelimited(text);
+  if (!rows.length) return toast('O ficheiro está vazio');
+  const tagCol = meta['tags column'] ? parseInt(meta['tags column'], 10) - 1 : 2;
+  const body = document.createElement('div');
+  body.innerHTML = `<p class="small" style="margin-top:0"><b>${rows.length}</b> linhas encontradas. Primeira: <span class="muted">${esc(rows[0].slice(0, 3).join(' │ ').slice(0, 120))}</span></p>
+   <div class="grid2"><div><label class="f">Baralho</label><select id="ideck" style="width:100%">${deckOptions(UI.addDeck)}<option value="__new">+ Novo baralho com o nome do ficheiro</option></select></div>
+   <div><label class="f">Tipo</label><select id="itype" style="width:100%">${Object.entries(TYPES).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div></div>
+   <label class="row small" style="margin-top:10px"><input type="checkbox" id="ihead"> A primeira linha é um cabeçalho</label>
+   <div class="hint">Colunas: 1 = frente (ou texto, no cloze), 2 = verso, ${tagCol + 1} = etiquetas.</div>`;
+  if (!deckList().length) $('#ideck', body).value = '__new';
+  modal({ title: 'Importar ' + file.name, body, actions: [{ label: 'Cancelar' }, { label: 'Importar', kind: 'primary', onClick: b => {
+    let did = $('#ideck', b).value; if (did === '__new' || !did) did = ensureDeck(file.name.replace(/\.[^.]+$/, ''));
+    const type = $('#itype', b).value; let k = 0, skip = 0;
+    rows.slice($('#ihead', b).checked ? 1 : 0).forEach(r => {
+      const f0 = (r[0] || '').trim(), f1 = (r[1] || '').trim(); if (!f0) { skip++; return; }
+      if (type === 'cloze' && !clozeOrds(f0).length) { skip++; return; }
+      addNote({ did, type, f: [f0, f1], tags: (r[tagCol] || '').split(/\s+/).filter(Boolean) }); k++;
+    });
+    toast(`${k} notas importadas${skip ? ` · ${skip} ignoradas` : ''}`); go('decks');
+  } }] });
+}
+function loadScript(src) { return new Promise((res, rej) => { if ([...document.scripts].some(s => s.src === src)) return res(); const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error(src)); document.head.appendChild(s); }); }
+async function importApkg(file) {
+  const m = modal({ title: 'Importar ' + file.name, body: `<p><span class="spin"></span> A ler o baralho do Anki…</p>` });
+  try {
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+    await loadScript('https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-asm.js');
+    const zip = await window.JSZip.loadAsync(file);
+    let dbBytes = null, newer = false;
+    if (zip.file('collection.anki21b')) {
+      await loadScript('https://cdn.jsdelivr.net/npm/fzstd@0.1.1/umd/index.js');
+      dbBytes = window.fzstd.decompress(await zip.file('collection.anki21b').async('uint8array')); newer = true;
+    } else if (zip.file('collection.anki21')) dbBytes = await zip.file('collection.anki21').async('uint8array');
+    else if (zip.file('collection.anki2')) dbBytes = await zip.file('collection.anki2').async('uint8array');
+    if (!dbBytes) throw new Error('Este ficheiro não parece um baralho do Anki.');
+    const SQL = await window.initSqlJs();
+    const db = new SQL.Database(dbBytes);
+    const q = (sql) => { try { const r = db.exec(sql); if (!r.length) return []; const { columns, values } = r[0]; return values.map(v => Object.fromEntries(columns.map((c, i) => [c, v[i]]))); } catch (e) { return []; } };
+    const col = q('select crt, decks, models from col')[0] || {};
+    const deckNames = {};
+    const tdk = q('select id, name from decks');
+    if (tdk.length) tdk.forEach(d => deckNames[d.id] = String(d.name).split('\x1f').join('::'));
+    else { try { Object.values(JSON.parse(col.decks || '{}')).forEach(d => deckNames[d.id] = d.name); } catch (e) { } }
+    const clozeModels = new Set();
+    try { Object.values(JSON.parse(col.models || '{}')).forEach(md => { if (md.type === 1) clozeModels.add(String(md.id)); }); } catch (e) { }
+    q('select id, name from notetypes').forEach(nt => { if (/cloze|omiss/i.test(nt.name)) clozeModels.add(String(nt.id)); });
+    const notes = q('select id, mid, flds, tags from notes');
+    const cards = q('select id, nid, did, ord, type, queue, due, ivl, factor, reps, lapses from cards');
+    // imagens (formato antigo: ficheiro "media" em JSON)
+    let mediaMap = {};
+    if (zip.file('media')) { try { const t = await zip.file('media').async('string'); const j = JSON.parse(t); for (const [k, v] of Object.entries(j)) mediaMap[v] = k; } catch (e) { mediaMap = {}; } }
+    const cardsByNote = {}; for (const c of cards) (cardsByNote[c.nid] = cardsByNote[c.nid] || []).push(c);
+    const crt = col.crt || 0;
+    $('.body', m.el).innerHTML = `<p style="margin-top:0"><b>${notes.length}</b> notas e <b>${cards.length}</b> cartões encontrados.</p>
+      <label class="row small"><input type="checkbox" id="keep" checked> Manter o progresso (intervalos e datas das revisões)</label>
+      <label class="f">Colocar dentro de (opcional)</label><input type="text" id="pfx" style="width:100%" placeholder="ex.: Anki">
+      ${newer && Object.keys(mediaMap).length === 0 && zip.file('media') ? '<div class="hint">As imagens deste formato mais recente do Anki não são importadas. No Anki, exporta com "Suportar versões antigas" para as incluir.</div>' : ''}
+      <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn primary" id="go">Importar</button></div>`;
+    $('#go', m.el).onclick = async () => {
+      const keep = $('#keep', m.el).checked, pfx = $('#pfx', m.el).value.trim();
+      $('.body', m.el).innerHTML = '<p><span class="spin"></span> A importar…</p>'; await sleep(30);
+      const imgCache = {}; let nImg = 0;
+      const fixImgs = async html => {
+        const re = /<img[^>]*src=["']?([^"'>]+)["']?[^>]*>/gi; let out = html, mm;
+        const found = []; while ((mm = re.exec(html))) found.push(mm);
+        for (const f of found) {
+          const name = decodeURIComponent(f[1]); let rep = '';
+          if (imgCache[name]) rep = `<img src="m:${imgCache[name]}">`;
+          else if (mediaMap[name] && zip.file(mediaMap[name]) && nImg < 400) {
+            try { const blob = await zip.file(mediaMap[name]).async('blob'); const data = await compressImage(new File([blob], name, { type: /png$/i.test(name) ? 'image/png' : 'image/jpeg' })); const id = uid().replace(/[^a-z0-9]/g, ''); S.media[id] = data; markDirty('m_' + id); imgCache[name] = id; nImg++; rep = `<img src="m:${id}">`; } catch (e) { rep = ''; }
+          }
+          out = out.replace(f[0], rep);
+        }
+        return out;
+      };
+      const td = today(); let k = 0;
+      for (const n of notes) {
+        const flds = String(n.flds).split('\x1f'); const cs = cardsByNote[n.id] || []; if (!cs.length) continue;
+        const isCloze = clozeModels.has(String(n.mid)) || /\{\{c\d+::/.test(flds[0]);
+        const ords = new Set(cs.map(c => c.ord));
+        const type = isCloze ? 'cloze' : (ords.has(1) ? 'reversed' : 'basic');
+        let f0 = flds[0] || '', f1 = flds[1] || '';
+        if (!isCloze && flds.length > 2) { const rest = flds.slice(2).filter(x => x && x.trim()); if (rest.length) f1 += '<br><br>' + rest.join('<br>'); }
+        if (isCloze && flds.length > 2) { const rest = flds.slice(1).filter(x => x && x.trim()); f1 = rest.join('<br>'); }
+        f0 = await fixImgs(f0); f1 = await fixImgs(f1);
+        const dname = deckNames[cs[0].did] || 'Importado';
+        const did = ensureDeck((pfx ? pfx + '::' : '') + (/^(default|predefini)/i.test(dname) && pfx ? 'Geral' : dname));
+        const note = addNote({ did, type, f: [f0, f1], tags: String(n.tags || '').trim().split(/\s+/).filter(Boolean) });
+        if (keep) for (const ac of cs) {
+          const c = cardsOfNote(note.id).find(x => x.ord === (type === 'basic' ? 0 : ac.ord)); if (!c) continue;
+          if (ac.queue === -1) c.susp = 1;
+          if (ac.type === 2) { c.s = 'review'; c.ivl = Math.max(1, ac.ivl); c.ease = ac.factor || 2500; c.due = dayOf((crt + ac.due * 86400) * 1000); if (!isFinite(c.due) || c.due > td + 40000) c.due = td; }
+          else if (ac.type === 1 || ac.type === 3) { c.s = ac.type === 3 ? 'relearn' : 'learn'; c.ease = ac.factor || 2500; c.ivl = Math.max(0, ac.ivl); c.due = Date.now(); }
+          c.reps = ac.reps || 0; c.lapses = ac.lapses || 0;
+        }
+        k++;
+      }
+      db.close();
+      m.close(); toast(`${k} notas importadas${nImg ? ' · ' + nImg + ' imagens' : ''}`, 4000); go('decks');
+    };
+  } catch (e) {
+    $('.body', m.el).innerHTML = `<p>Não foi possível importar: ${esc(e.message || 'erro desconhecido')}</p><p class="muted small">Se o problema persistir, no Anki usa Ficheiro → Exportar → "Notas em texto simples" e importa como texto.</p>`;
+  }
+}
+
+/* ============================ exemplo ============================ */
+function makeExample() {
+  const did = ensureDeck('Exemplo::Eletrotecnia');
+  const did2 = ensureDeck('Exemplo::Como usar o Memo');
+  const E = [
+    ['basic', 'Lei de Ohm', '$V = R \\cdot I$', ['circuitos']],
+    ['reversed', 'Unidade SI da capacidade', 'Farad (F)', ['unidades']],
+    ['cloze', 'A impedância de um condensador é {{c1::$Z_C = \\dfrac{1}{j\\omega C}$}} e a de uma bobina é {{c2::$Z_L = j\\omega L$}}.', 'Com $\\omega = 2\\pi f$.', ['impedância']],
+    ['basic', 'Lei dos nós de Kirchhoff (KCL)', 'A soma das correntes que entram num nó é igual à soma das que saem:\n$\\sum i_{entram} = \\sum i_{saem}$', ['circuitos']],
+    ['type', 'Potência dissipada numa resistência em função de $I$ e $R$', 'P = R·I²', ['potência']],
+    ['basic', 'Associação de resistências em paralelo (2 resistências)', '$R_{eq} = \\dfrac{R_1 R_2}{R_1 + R_2}$', ['circuitos']],
+  ];
+  for (const [type, a, b, tags] of E) addNote({ did, type, f: [a, b], tags });
+  const H = [
+    ['basic', 'O que significam os 4 botões depois de veres a resposta?', '- **De novo**: não sabias — volta daqui a pouco\n- **Difícil**: sabias com esforço\n- **Bom**: sabias bem\n- **Fácil**: demasiado fácil — intervalo maior'],
+    ['basic', 'Como escrevo fórmulas?', 'Em LaTeX entre cifrões: `$\\frac{a}{b}$` → $\\frac{a}{b}$'],
+    ['cloze', 'Nas notas de omissão, selecionas texto e carregas em {{c1::[…]}} ou {{c2::Ctrl+Shift+C}}.', ''],
+  ];
+  for (const [type, a, b] of H) addNote({ did: did2, type, f: [a, b], tags: ['ajuda'] });
+  render(); toast('Baralho de exemplo criado');
+}
+
+boot();
+</script>
+</body>
+</html>

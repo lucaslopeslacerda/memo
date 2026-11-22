@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guia do Memo — como adicionar cartões</title>
+<style>
+:root{color-scheme:light;--bg:#f4f3f0;--surface:#fcfcfb;--surface2:#efeee9;--line:#dedcd5;--text:#0b0b0b;--text2:#52514e;--muted:#8a8984;--accent:#2a78d6;--new:#2a78d6;--learn:#e34948;--review:#008300;--again:#d03b3b;--hard:#7a7974;--good:#008300;--easy:#2a78d6;--occ:#f6d58e;--occb:#b98b2a}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121211;--surface:#1a1a19;--surface2:#242422;--line:#33332f;--text:#f0efec;--text2:#c3c2b7;--muted:#8d8c84;--accent:#3987e5;--new:#3987e5;--learn:#e66767;--review:#0ca30c;--again:#e66767;--hard:#8d8c84;--good:#0ca30c;--easy:#3987e5}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent)}
+.top{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:10px}
+.logo{font-weight:700;font-size:18px;display:flex;gap:7px;align-items:center;text-decoration:none;color:var(--text)}
+.logo i{display:inline-block;width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--new),var(--review));position:relative}
+.logo i:after{content:"";position:absolute;inset:6px;border-radius:2px;background:var(--surface)}
+.top .open{margin-left:auto;background:var(--accent);color:#fff;text-decoration:none;padding:7px 14px;border-radius:9px;font-weight:600;font-size:14px}
+main{max-width:880px;margin:0 auto;padding:26px 16px 90px}
+h1{font-size:30px;line-height:1.2;margin:6px 0 8px}
+.lead{color:var(--text2);font-size:17px;margin:0 0 22px}
+h2{font-size:21px;margin:44px 0 12px;display:flex;align-items:center;gap:10px}
+h2 .num{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;font-size:15px;flex:none}
+h3{font-size:16px;margin:20px 0 8px}
+p{margin:8px 0}
+.toc{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin:18px 0}
+.toc a{display:block;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-decoration:none;color:var(--text);font-size:14.5px}
+.toc a:hover{border-color:var(--accent)}
+.toc b{color:var(--accent);margin-right:6px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;margin:12px 0}
+.tip{border-left:4px solid var(--accent);background:var(--surface);border-radius:0 10px 10px 0;padding:10px 14px;margin:12px 0;font-size:15px}
+.warn{border-left-color:#eda100}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:700px){.grid2,.grid3{grid-template-columns:1fr}}
+/* mini-cartões */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;text-align:center;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.card .q{font-size:17px}
+.card hr{border:0;border-top:1px solid var(--line);margin:10px 0}
+.card .a{font-size:16px;color:var(--text2)}
+.card .lab{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:6px}
+.cl{color:var(--accent);font-weight:700}
+.bad{border-color:color-mix(in srgb,var(--again) 50%,var(--line))}
+.good{border-color:color-mix(in srgb,var(--good) 50%,var(--line))}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--surface2);color:var(--text2)}
+.verdict{font-weight:700;font-size:13px;margin-bottom:6px}
+.verdict.no{color:var(--again)} .verdict.yes{color:var(--good)}
+code,.k{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;background:var(--surface2);padding:1px 6px;border-radius:5px}
+.k{border:1px solid var(--line);background:var(--surface)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--text2);font-weight:600}
+/* mockup do editor */
+.mock{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;font-size:14px}
+.mock .lbl{font-size:12px;color:var(--text2);margin:8px 0 3px}
+.mock .field{border:1px solid var(--line);border-radius:7px;padding:7px 10px;background:var(--bg);min-height:34px}
+.mock .sel{border:1px solid var(--line);border-radius:7px;padding:6px 10px;display:inline-block;background:var(--bg)}
+.mock .btn{display:inline-block;background:var(--accent);color:#fff;border-radius:8px;padding:6px 14px;font-weight:600;margin-top:10px}
+.mock .tb{display:flex;gap:3px;margin-bottom:3px;flex-wrap:wrap}
+.mock .tb span{border:1px solid var(--line);border-radius:5px;padding:0 7px;font-size:12px;background:var(--surface)}
+.mock .tb span.hl{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent)}
+.callout{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#eda100;color:#000;font-size:12px;font-weight:700;margin-right:4px}
+svg text{font-family:system-ui,-apple-system,sans-serif}
+.svgflow{width:100%;height:auto;display:block}
+.occ{position:relative;display:inline-block;background:#fff;border-radius:8px;border:1px solid var(--line)}
+.occ .ob{position:absolute;background:var(--occ);border:1.5px solid var(--occb);border-radius:3px}
+.occ .ob.cur{background:#e66767;border-color:#a32d2d}
+.btns{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.btns span{border:1px solid var(--line);border-radius:9px;padding:4px 10px;font-size:13px;font-weight:600;background:var(--surface)}
+footer{margin-top:50px;color:var(--muted);font-size:14px;text-align:center}
+</style>
+</head>
+<body>
+<div class="top"><a class="logo" href="index.html"><i></i>Memo</a><span style="color:var(--muted)">· Guia</span><a class="open" href="index.html">Abrir o Memo →</a></div>
+<main>
+<h1>Como adicionar cartões</h1>
+<p class="lead">Este guia mostra, passo a passo e com exemplos visuais, como criar cartões no Memo — desde o cartão mais simples até fórmulas, imagens com zonas tapadas e cartões gerados por IA.</p>
+
+<svg class="svgflow" viewBox="0 0 820 120" role="img" aria-label="Fluxo: criar baralho, escrever o cartão, escolher o tipo, adicionar, estudar">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
+  <g font-size="13" text-anchor="middle">
+    <rect x="4" y="30" width="140" height="60" rx="12" fill="var(--surface)" stroke="var(--line)"/><text x="74" y="56" fill="var(--text)" font-weight="700">1 · Baralho</text><text x="74" y="75" fill="var(--text2)" font-size="12">onde o cartão vive</text>
+    <rect x="172" y="30" width="140" height="60" rx="12" fill="var(--surface)" stroke="var(--line)"/><text x="242" y="56" fill="var(--text)" font-weight="700">2 · Tipo</text><text x="242" y="75" fill="var(--text2)" font-size="12">básico, cloze, imagem…</text>
+    <rect x="340" y="30" width="140" height="60" rx="12" fill="var(--surface)" stroke="var(--line)"/><text x="410" y="56" fill="var(--text)" font-weight="700">3 · Escrever</text><text x="410" y="75" fill="var(--text2)" font-size="12">pergunta + resposta</text>
+    <rect x="508" y="30" width="140" height="60" rx="12" fill="var(--accent)"/><text x="578" y="56" fill="#fff" font-weight="700">4 · Adicionar</text><text x="578" y="75" fill="#fff" font-size="12">Ctrl + Enter</text>
+    <rect x="676" y="30" width="140" height="60" rx="12" fill="var(--surface)" stroke="var(--review)" stroke-width="2"/><text x="746" y="56" fill="var(--text)" font-weight="700">5 · Estudar</text><text x="746" y="75" fill="var(--text2)" font-size="12">o Memo agenda</text>
+    <g stroke="var(--muted)" stroke-width="2" fill="none" marker-end="url(#ar)"><line x1="146" y1="60" x2="168" y2="60"/><line x1="314" y1="60" x2="336" y2="60"/><line x1="482" y1="60" x2="504" y2="60"/><line x1="650" y1="60" x2="672" y2="60"/></g>
+  </g>
+</svg>
+
+<div class="toc">
+  <a href="#baralho"><b>1</b>Criar um baralho</a>
+  <a href="#primeiro"><b>2</b>O teu primeiro cartão</a>
+  <a href="#tipos"><b>3</b>Os 5 tipos de cartão</a>
+  <a href="#formulas"><b>4</b>Fórmulas e formatação</a>
+  <a href="#imagens"><b>5</b>Imagens e oclusão</a>
+  <a href="#ia"><b>6</b>Gerar cartões com IA</a>
+  <a href="#importar"><b>7</b>Importar do Anki, Excel, CSV</a>
+  <a href="#bons"><b>8</b>Regras de um bom cartão</a>
+  <a href="#estudar"><b>9</b>Depois de adicionar: estudar</a>
+</div>
+
+<!-- 1 -->
+<h2 id="baralho"><span class="num">1</span>Criar um baralho</h2>
+<p>Um <b>baralho</b> é uma pasta de cartões — por exemplo, um por cadeira. Em <b>Baralhos → Criar baralho</b>, escreve o nome.</p>
+<div class="grid2">
+  <div class="box">
+    <b>Organiza com subbaralhos</b>
+    <p style="margin-bottom:6px">Usa <code>::</code> para criar níveis:</p>
+    <svg viewBox="0 0 320 150" class="svgflow" role="img" aria-label="Árvore de baralhos">
+      <g font-size="13" fill="var(--text)">
+        <text x="10" y="22" font-weight="700">📁 MATE1</text>
+        <text x="36" y="50">📁 Integrais</text><text x="36" y="76">📁 Séries</text>
+        <text x="10" y="108" font-weight="700">📁 FEELE</text><text x="36" y="134">📁 Circuitos RC</text>
+        <g stroke="var(--line)" stroke-width="1.5" fill="none"><path d="M18 30 V72 M18 46 H30 M18 72 H30"/><path d="M18 116 V130 H30"/></g>
+        <g fill="var(--muted)" font-size="11.5"><text x="160" y="50">MATE1::Integrais</text><text x="160" y="76">MATE1::Séries</text><text x="160" y="134">FEELE::Circuitos RC</text></g>
+      </g>
+    </svg>
+  </div>
+  <div class="box">
+    <b>Porquê subbaralhos?</b>
+    <p>Estudar <b>MATE1</b> inclui automaticamente Integrais e Séries. Antes de um teste podes estudar só um capítulo.</p>
+    <p class="tip" style="margin:8px 0 0">Também podes criar um baralho novo diretamente no ecrã <b>Adicionar</b>, no botão <span class="k">＋</span> ao lado da lista de baralhos.</p>
+  </div>
+</div>
+
+<!-- 2 -->
+<h2 id="primeiro"><span class="num">2</span>O teu primeiro cartão</h2>
+<p>Abre <b>Adicionar</b> (ou carrega na tecla <span class="k">A</span>). O ecrã tem o editor à esquerda e a pré-visualização à direita.</p>
+<div class="grid2">
+  <div class="mock">
+    <div class="lbl"><span class="callout">1</span>Tipo</div><div class="sel">Básico ▾</div>
+    <div class="lbl"><span class="callout">2</span>Baralho</div><div class="sel">FEELE::Circuitos RC ▾</div>
+    <div class="lbl"><span class="callout">3</span>Frente</div><div class="field">Constante de tempo de um circuito RC</div>
+    <div class="lbl"><span class="callout">4</span>Verso</div><div class="field">$\tau = R\,C$</div>
+    <div class="lbl"><span class="callout">5</span>Etiquetas</div><div class="field">rc teste1</div>
+    <span class="btn">Adicionar</span> <span style="font-size:12px;color:var(--muted)">ou Ctrl+Enter</span>
+  </div>
+  <div>
+    <div class="card"><div class="lab">Vais ver assim a estudar</div><div class="q">Constante de tempo de um circuito RC</div><hr><div class="a">τ = R C</div></div>
+    <ol style="font-size:15px;padding-left:20px">
+      <li><b>Tipo</b> — para começar, deixa “Básico”.</li>
+      <li><b>Baralho</b> — onde o cartão fica guardado.</li>
+      <li><b>Frente</b> — a pergunta.</li>
+      <li><b>Verso</b> — a resposta.</li>
+      <li><b>Etiquetas</b> (opcional) — palavras separadas por espaços para encontrares depois, ex.: <code>teste1</code>.</li>
+    </ol>
+  </div>
+</div>
+<div class="tip">Depois de carregar em <b>Adicionar</b>, os campos limpam-se e o baralho, o tipo e as etiquetas ficam escolhidos — podes escrever o cartão seguinte logo a seguir. Se escreveres uma pergunta repetida, aparece um aviso ⚠︎.</div>
+
+<!-- 3 -->
+<h2 id="tipos"><span class="num">3</span>Os 5 tipos de cartão</h2>
+<p>O tipo decide <b>quantos cartões</b> nascem de uma nota e <b>como</b> te são perguntados.</p>
+<table>
+  <tr><th style="width:28%">Tipo</th><th>Para quê</th><th style="width:30%">Cria</th></tr>
+  <tr><td><b>Básico</b></td><td>Pergunta → resposta. O mais comum.</td><td>1 cartão</td></tr>
+  <tr><td><b>Básico e invertido</b></td><td>Quando queres saber nos dois sentidos (termo ↔ definição, unidade ↔ grandeza).</td><td>2 cartões: frente→verso e verso→frente</td></tr>
+  <tr><td><b>Escrever a resposta</b></td><td>Quando a forma exata importa (nomes, símbolos, valores). Escreves e o Memo compara.</td><td>1 cartão com caixa de texto</td></tr>
+  <tr><td><b>Omissão (cloze)</b></td><td>Frases ou definições com “buracos”. Ótimo para fórmulas e listas.</td><td>1 cartão por cada <code>c1</code>, <code>c2</code>, …</td></tr>
+  <tr><td><b>Oclusão de imagem</b></td><td>Diagramas, circuitos, esquemas: tapas zonas da imagem.</td><td>1 cartão por cada caixa</td></tr>
+</table>
+
+<h3>Exemplo: básico e invertido</h3>
+<div class="grid3">
+  <div class="card"><div class="lab">Nota</div><div class="q" style="font-size:15px">Frente: <b>Farad (F)</b><br>Verso: <b>unidade de capacidade</b></div></div>
+  <div class="card"><div class="lab">Cartão 1</div><div class="q">Farad (F)</div><hr><div class="a">unidade de capacidade</div></div>
+  <div class="card"><div class="lab">Cartão 2</div><div class="q">unidade de capacidade</div><hr><div class="a">Farad (F)</div></div>
+</div>
+
+<h3>Exemplo: omissão (cloze)</h3>
+<p>Seleciona as palavras a esconder e carrega no botão <span class="k">[…]</span> da barra (ou <span class="k">Ctrl</span>+<span class="k">Shift</span>+<span class="k">C</span>). O texto fica assim:</p>
+<div class="box" style="font-family:ui-monospace,Menlo,monospace;font-size:14px">Num condensador, a corrente {{c1::adianta-se}} 90° em relação à tensão; numa bobina, {{c2::atrasa-se}} 90°.</div>
+<div class="grid2">
+  <div class="card"><div class="lab">Cartão 1</div><div class="q">Num condensador, a corrente <span class="cl">[…]</span> 90° em relação à tensão; numa bobina, atrasa-se 90°.</div></div>
+  <div class="card"><div class="lab">Cartão 2</div><div class="q">Num condensador, a corrente adianta-se 90° em relação à tensão; numa bobina, <span class="cl">[…]</span> 90°.</div></div>
+</div>
+<div class="tip">Usa o <b>mesmo número</b> para esconder várias partes ao mesmo tempo (<code>{{c1::…}}</code> duas vezes = um só cartão). Podes dar uma pista: <code>{{c1::adianta-se::adianta/atrasa?}}</code> mostra <span class="cl">[adianta/atrasa?]</span>.</div>
+
+<!-- 4 -->
+<h2 id="formulas"><span class="num">4</span>Fórmulas e formatação</h2>
+<p>As fórmulas escrevem-se em <b>LaTeX</b>, entre cifrões. Os botões <span class="k">ƒ(x)</span> e <span class="k">∑</span> da barra metem os cifrões por ti.</p>
+<div class="grid2">
+  <div class="box">
+    <b>Cábula de LaTeX</b>
+    <table style="font-size:14px;margin-top:6px">
+      <tr><th>Escreves</th><th>Aparece</th></tr>
+      <tr><td><code>$x^2$</code></td><td>x²</td></tr>
+      <tr><td><code>$V_{CC}$</code></td><td>V<sub>CC</sub></td></tr>
+      <tr><td><code>$\frac{a}{b}$</code></td><td>a⁄b (fração)</td></tr>
+      <tr><td><code>$\sqrt{x}$</code></td><td>√x</td></tr>
+      <tr><td><code>$\int_0^1 f(x)\,dx$</code></td><td>∫₀¹ f(x) dx</td></tr>
+      <tr><td><code>$\sum_{n=1}^{\infty}$</code></td><td>Σ de n=1 a ∞</td></tr>
+      <tr><td><code>$\omega,\ \Omega,\ \tau,\ \pi$</code></td><td>ω, Ω, τ, π</td></tr>
+      <tr><td><code>$\vec{E},\ \Delta V$</code></td><td>E com seta (vetor), ΔV</td></tr>
+      <tr><td><code>$$ ... $$</code></td><td>fórmula centrada, em destaque</td></tr>
+    </table>
+  </div>
+  <div class="box">
+    <b>Formatação de texto</b>
+    <table style="font-size:14px;margin-top:6px">
+      <tr><th>Escreves</th><th>Aparece</th></tr>
+      <tr><td><code>**importante**</code></td><td><b>importante</b></td></tr>
+      <tr><td><code>*itálico*</code></td><td><i>itálico</i></td></tr>
+      <tr><td><code>__sublinhado__</code></td><td><u>sublinhado</u></td></tr>
+      <tr><td><code>`código`</code></td><td><code>código</code></td></tr>
+      <tr><td><code>- item</code> (uma linha cada)</td><td>• lista</td></tr>
+      <tr><td><code>&lt;sup&gt;2&lt;/sup&gt;</code></td><td>x<sup>2</sup> (botão x²)</td></tr>
+    </table>
+    <p class="tip" style="margin-top:10px">Vês sempre o resultado na <b>pré-visualização</b> à direita enquanto escreves.</p>
+  </div>
+</div>
+
+<!-- 5 -->
+<h2 id="imagens"><span class="num">5</span>Imagens e oclusão de imagem</h2>
+<h3>Imagem num cartão normal</h3>
+<p>Em qualquer campo: <b>cola</b> uma imagem (<span class="k">Ctrl</span>+<span class="k">V</span>), <b>arrasta</b> um ficheiro, ou usa o botão <span class="k">🖼</span>. A imagem é reduzida automaticamente para não ocupar espaço a mais.</p>
+<h3>Oclusão de imagem — para diagramas</h3>
+<p>Escolhe o tipo <b>Oclusão de imagem</b>, depois <b>Escolher imagem</b> (ou cola uma captura de ecrã). Arrasta com o rato ou com o dedo por cima das zonas a memorizar. Cada caixa vira um cartão.</p>
+<div class="grid3">
+  <div class="card"><div class="lab">Desenhas as caixas</div>
+    <div class="occ" style="width:200px;height:110px">
+      <svg viewBox="0 0 200 110" width="200" height="110"><g stroke="#222" stroke-width="2" fill="none"><rect x="20" y="40" width="50" height="30"/><rect x="130" y="40" width="50" height="30"/><line x1="70" y1="55" x2="130" y2="55"/></g><text x="34" y="60" font-size="12" fill="#222">R1</text><text x="144" y="60" font-size="12" fill="#222">C1</text></svg>
+      <div class="ob" style="left:16px;top:36px;width:58px;height:38px;opacity:.85"></div><div class="ob" style="left:126px;top:36px;width:58px;height:38px;opacity:.85"></div>
+    </div></div>
+  <div class="card"><div class="lab">Cartão 1 — pergunta</div>
+    <div class="occ" style="width:200px;height:110px">
+      <svg viewBox="0 0 200 110" width="200" height="110"><g stroke="#222" stroke-width="2" fill="none"><rect x="20" y="40" width="50" height="30"/><rect x="130" y="40" width="50" height="30"/><line x1="70" y1="55" x2="130" y2="55"/></g></svg>
+      <div class="ob cur" style="left:16px;top:36px;width:58px;height:38px"></div><div class="ob" style="left:126px;top:36px;width:58px;height:38px"></div>
+    </div><div style="font-size:13px;color:var(--text2);margin-top:6px">A caixa <b style="color:#e34948">vermelha</b> é a pergunta</div></div>
+  <div class="card"><div class="lab">Cartão 1 — resposta</div>
+    <div class="occ" style="width:200px;height:110px">
+      <svg viewBox="0 0 200 110" width="200" height="110"><g stroke="#222" stroke-width="2" fill="none"><rect x="20" y="40" width="50" height="30"/><rect x="130" y="40" width="50" height="30"/><line x1="70" y1="55" x2="130" y2="55"/></g><text x="34" y="60" font-size="12" fill="#222">R1</text></svg>
+      <div style="position:absolute;left:16px;top:36px;width:58px;height:38px;border:2.5px solid #e34948;border-radius:3px"></div><div class="ob" style="left:126px;top:36px;width:58px;height:38px"></div>
+    </div><div style="font-size:13px;color:var(--text2);margin-top:6px">Destapa só essa zona</div></div>
+</div>
+<div class="tip">Dois modos: <b>“Tapar todas, adivinhar uma”</b> (mais difícil, evita pistas) ou <b>“Tapar só uma de cada vez”</b>. Para apagar uma caixa: toca nela e depois em <b>🗑 Apagar caixa</b>. No campo <b>Extra</b> podes escrever uma explicação que aparece com a resposta.</div>
+
+<!-- 6 -->
+<h2 id="ia"><span class="num">6</span>Gerar cartões com IA ✨</h2>
+<p>No ecrã <b>Adicionar</b>, carrega em <b>✨ Gerar com IA</b>:</p>
+<div class="grid3">
+  <div class="box"><b>1 · Dá-lhe o material</b><p style="font-size:15px">Cola apontamentos, um resumo, escreve só um tema (“Teorema de Thévenin”) ou junta <b>📷 fotos</b> dos teus apontamentos ou dos slides.</p></div>
+  <div class="box"><b>2 · Escolhe</b><p style="font-size:15px">Quantos cartões, o tipo (pergunta/resposta ou cloze) e o baralho.</p></div>
+  <div class="box"><b>3 · Revê e guarda</b><p style="font-size:15px">Aparece a lista de propostas. Desmarca as que não queres e carrega em <b>Adicionar selecionadas</b>.</p></div>
+</div>
+<div class="tip warn">A IA pode errar. Lê cada cartão antes de o guardar — e reescreve-o com as tuas palavras se for preciso: aprendes mais assim.</div>
+<p>Durante o estudo também há o botão <b>✨ Explicar</b>: depois de veres a resposta, pede uma explicação com a intuição, um exemplo e uma dica para memorizar.</p>
+<p class="tip">A IA (gerar e explicar) funciona quando abres o Memo a partir do Claude. Na versão do GitHub Pages, todo o resto funciona igual.</p>
+
+<!-- 7 -->
+<h2 id="importar"><span class="num">7</span>Importar do Anki, Excel ou CSV</h2>
+<p>Em <b>Baralhos → Importar</b>:</p>
+<table>
+  <tr><th style="width:32%">Ficheiro</th><th>Como obter</th></tr>
+  <tr><td><b>Baralho do Anki</b> <code>.apkg</code></td><td>No Anki: Ficheiro → Exportar → “Baralho do Anki (.apkg)”. Ou descarrega baralhos partilhados no AnkiWeb. Podes manter o progresso (intervalos) que já tinhas.</td></tr>
+  <tr><td><b>Texto / CSV</b> <code>.txt .csv</code></td><td>Uma linha por cartão: <code>frente ; verso ; etiquetas</code>. Separador: tabulação, ponto e vírgula ou vírgula. No Excel/Google Sheets: coluna A = frente, B = verso, C = etiquetas → “Guardar como CSV”.</td></tr>
+  <tr><td><b>Cópia do Memo</b> <code>.json</code></td><td>Em Definições → Cópia de segurança, ou ⚙︎ de um baralho → Exportar. Ideal para partilhar um baralho com colegas.</td></tr>
+</table>
+<div class="box" style="font-family:ui-monospace,Menlo,monospace;font-size:13.5px;white-space:pre;overflow-x:auto">Lei de Ohm;$V = R \cdot I$;circuitos
+Unidade de indutância;Henry (H);unidades
+Impedância de um condensador;$Z_C = \frac{1}{j\omega C}$;impedância</div>
+
+<!-- 8 -->
+<h2 id="bons"><span class="num">8</span>As regras de um bom cartão</h2>
+<p>Cartões bem feitos = menos tempo de estudo e menos “De novo”. As quatro regras que mais importam:</p>
+
+<h3>① Uma ideia por cartão</h3>
+<div class="grid2">
+  <div class="card bad"><div class="verdict no">✗ Evita</div><div class="q" style="font-size:15px">Quais são as leis de Kirchhoff e como se aplicam?</div><hr><div class="a" style="font-size:14px">KCL: soma das correntes num nó = 0; KVL: soma das tensões numa malha = 0; aplicam-se escrevendo…</div></div>
+  <div class="card good"><div class="verdict yes">✓ Melhor — 2 cartões</div><div class="q" style="font-size:15px">KCL: o que diz sobre as correntes num nó?</div><hr><div class="a" style="font-size:14px">A soma é zero (o que entra = o que sai)</div></div>
+</div>
+
+<h3>② Pergunta precisa, uma só resposta certa</h3>
+<div class="grid2">
+  <div class="card bad"><div class="verdict no">✗ Evita</div><div class="q" style="font-size:15px">Condensador?</div></div>
+  <div class="card good"><div class="verdict yes">✓ Melhor</div><div class="q" style="font-size:15px">Num condensador ideal em DC (regime estacionário), qual é a corrente?</div><hr><div class="a" style="font-size:14px">Zero — comporta-se como circuito aberto</div></div>
+</div>
+
+<h3>③ Percebe primeiro, memoriza depois</h3>
+<p>Faz cartões do que <b>já entendeste</b>. Se não percebes o porquê, usa o <b>✨ Explicar</b> ou volta à matéria — decorar sem perceber esquece-se depressa.</p>
+
+<h3>④ Usa imagens e contexto</h3>
+<p>Um esquema vale mais que um parágrafo. Para circuitos e diagramas, usa a <b>oclusão de imagem</b>. Para fórmulas, junta no <b>Extra</b> o significado de cada letra.</p>
+
+<div class="box">
+  <b>Mais dicas rápidas</b>
+  <ul style="margin:6px 0 0;padding-left:20px">
+    <li>Fórmula longa? Faz um <b>cloze</b> por cada parte em vez de pedires a fórmula inteira.</li>
+    <li>Escreve com as <b>tuas palavras</b>, não copies o livro.</li>
+    <li>Cartão marcado <span class="tag">sanguessuga</span> = falhaste muitas vezes. Reescreve-o ou divide-o em dois.</li>
+    <li>Adiciona cartões <b>no dia da aula</b> — 5 minutos à noite valem mais que 3 horas antes do teste.</li>
+  </ul>
+</div>
+
+<!-- 9 -->
+<h2 id="estudar"><span class="num">9</span>Depois de adicionar: estudar</h2>
+<p>Em <b>Baralhos</b>, cada baralho mostra 3 números:</p>
+<div class="box" style="display:flex;gap:26px;flex-wrap:wrap;justify-content:center;font-size:15px">
+  <span><b style="color:var(--new);font-size:22px">12</b> novos</span><span><b style="color:var(--learn);font-size:22px">3</b> em aprendizagem</span><span><b style="color:var(--review);font-size:22px">25</b> para rever hoje</span>
+</div>
+<p>Abre o baralho → <b>Estudar agora</b>. Vês a pergunta, tentas lembrar-te, mostras a resposta e dizes como correu:</p>
+<div class="btns"><span style="color:var(--again)">De novo · 1</span><span style="color:var(--hard)">Difícil · 2</span><span style="color:var(--good)">Bom · 3</span><span style="color:var(--easy)">Fácil · 4</span></div>
+<p>O Memo usa o algoritmo <b>FSRS</b>, que calcula a probabilidade de te lembrares de cada cartão e marca a revisão para pouco antes de te esqueceres. No iPad: <b>toca</b> no cartão para ver a resposta e <b>desliza</b> → para “Bom” ou ← para “De novo”.</p>
+<p>Atalhos: <span class="k">espaço</span> mostrar / Bom · <span class="k">1</span>–<span class="k">4</span> responder · <span class="k">Z</span> desfazer · <span class="k">E</span> editar o cartão.</p>
+<div class="tip">Antes de um teste, abre o baralho → <b>⚡ Revisão rápida</b>: passa por todos os cartões (ou só pelos mais difíceis) sem estragar o agendamento.</div>
+
+<footer><a href="index.html">← Voltar ao Memo</a></footer>
+</main>
+</body>
+</html>
