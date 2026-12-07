@@ -1789,7 +1789,7 @@ function sheetQueue(c, ease, ts) {
   const n = S.notes[c.nid]; if (!n || !n.sid || !sheetOn()) return;
   const e = SH.q[n.sid] = SH.q[n.sid] || { ev: [] };
   e.ev.push([ts, ease]); saveSH();
-  clearTimeout(shPushTimer); shPushTimer = setTimeout(async () => { await sheetPush(true); kvSync(true); }, 20000);
+  clearTimeout(shPushTimer); shPushTimer = setTimeout(async () => { await sheetPush(true); kvSync(true); }, 4000);
 }
 function sheetUnqueue(c) { // desfazer: tira a última revisão ainda por enviar e volta a enviar o estado
   const n = S.notes[c.nid]; if (!n || !n.sid || !SH.q[n.sid]) return;
@@ -1859,8 +1859,11 @@ async function sheetSyncNow(quiet) { await sheetPush(true); await sheetPull(!!qu
 window.addEventListener('visibilitychange', () => {
   if (!sheetOn()) return;
   if (document.visibilityState === 'hidden') { if (Object.keys(SH.q).length) sheetPush(true); kvSync(true); }
-  else if (Date.now() - SH.last > 5 * MIN && !(VIEW.name === 'study' && ST && ST.card)) sheetSyncNow(true);
+  else if (Date.now() - SH.last > 1 * MIN && !(VIEW.name === 'study' && ST && ST.card)) sheetSyncNow(true).then(() => { if (VIEW.name === 'decks') render(); });
 });
+/* sincronização automática: de 2 em 2 min com a app aberta (e ao voltar à janela), sem interromper um cartão em estudo; também tenta enviar o que ficou por enviar */
+setInterval(() => { if (!sheetOn() || document.visibilityState !== 'visible') return; if (VIEW.name === 'study' && ST && ST.card) { if (Object.keys(SH.q).length) sheetPush(true); return; } sheetSyncNow(true).then(() => { if (VIEW.name === 'decks') render(); }); }, 2 * MIN);
+window.addEventListener('focus', () => { if (sheetOn() && Date.now() - SH.last > 1 * MIN && !(VIEW.name === 'study' && ST && ST.card)) sheetSyncNow(true).then(() => { if (VIEW.name === 'decks') render(); }); });
 /* ---- o resto dos dados (definições, baralhos, cartões criados no Memo, estatísticas) ---- */
 /* Cada "documento" é uma chave → JSON guardada na folha "Memo (dados)". Detetamos alterações por hash e
    comparamos com a data (ts) do que está na folha; as estatísticas de cada dispositivo são somadas. */
