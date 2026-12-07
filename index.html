@@ -1979,7 +1979,7 @@ function sheetPanelHtml() {
     <p class="muted small" style="margin-top:0">Os cartões vêm da folha "Revisão Espaçada" e cada resposta é gravada de volta (Última Revisão, Avaliação, Estabilidade, Dificuldade, Histórico). Também sincroniza as estatísticas, o calendário, as definições, os baralhos e os cartões criados no Memo (numa folha à parte, "Memo (dados)"); o tema e o tamanho do texto ficam em cada dispositivo. Instalação em README.md → "Sincronizar com o Google Sheets". Só funciona a partir do GitHub Pages ou de um ficheiro local, não dentro do Claude.</p>
     <div class="grid2"><div><label class="f">URL da implementação (termina em /exec)</label><input type="text" id="shurl" value="${esc(SH.url)}" style="width:100%" placeholder="https://script.google.com/macros/s/…/exec"></div>
     <div><label class="f">Token</label><input type="password" id="shtok" value="${esc(SH.token)}" style="width:100%" autocomplete="off"></div></div>
-    <div class="row" style="margin-top:12px"><button class="btn primary" id="shsave">Guardar e atualizar</button><button class="btn" id="shnow">↻ Atualizar agora</button></div>
+    <div class="row" style="margin-top:12px"><button class="btn primary" id="shsave">Guardar e atualizar</button><button class="btn" id="shnow">↻ Atualizar agora</button></div><div class="muted" style="margin-top:8px;font-size:12px">Versão da sincronização: auto-2min (7 dez)</div>
     <p class="muted small" style="margin-bottom:0">${SH.last ? 'Última sincronização: ' + new Date(SH.last).toLocaleString('pt-PT') + '. ' : ''}${pend ? `Por enviar: ${pend} ${pend === 1 ? 'revisão' : 'revisões'}. ` : ''}${SH.err ? `<span style="color:var(--again)">Erro: ${esc(SH.err)}</span>` : ''}</p></div>`;
 }
 function sheetPanelWire(v) {
