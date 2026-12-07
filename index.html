@@ -407,7 +407,7 @@ function hydrate(docs) {
   const order = Object.keys(docs).sort((a, b) => (a === 'meta' ? -1 : b === 'meta' ? 1 : 0));
   for (const id of order) { applyDoc(id, docs[id]); lastJson[id] = JSON.stringify(docs[id]); }
 }
-function markDirty(id) { if (!id) return; dirty.add(id); scheduleFlush(); }
+function markDirty(id) { if (!id) return; dirty.add(id); scheduleFlush(); kvSoon(); }
 function scheduleFlush(ms = 900) { clearTimeout(flushTimer); flushTimer = setTimeout(flush, ms); setSync('busy'); }
 
 function splitChunk(id) {
@@ -541,6 +541,7 @@ async function boot() {
   rebuildAfterLoad();
   applyTheme();
   render();
+  if (sheetOn()) sheetSyncNow(true).then(() => { if (VIEW.name === 'decks') render(); });
 }
 function rebuildAfterLoad() {
   // garante índices de cartões coerentes e um bloco aberto
@@ -924,12 +925,13 @@ function viewDecks(v) {
   }).join('');
   const t = statsToday();
   v.innerHTML = `<div class="row" style="margin-bottom:12px"><h1 style="margin:0" class="grow">Baralhos</h1>
-      <button class="btn" id="im">Importar</button><button class="btn" id="mk">Criar baralho</button><button class="btn primary" data-go="add">+ Adicionar cartões</button></div>
+      ${sheetOn() ? '<button class="btn" id="shsync">↻ Folha</button>' : ''}<button class="btn" id="im">Importar</button><button class="btn" id="mk">Criar baralho</button><button class="btn primary" data-go="add">+ Adicionar cartões</button></div>
     <div class="panel" style="padding:6px 6px"><table class="decks"><thead><tr><th>Baralho</th><th>Novos</th><th>Aprender</th><th>Rever</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
     <div class="row small" style="margin-top:14px"><span class="muted">Meta de hoje</span><div class="goal"><i style="width:${Math.min(100, Math.round(100 * t.n / Math.max(1, settings().dailyGoal)))}%"></i></div><b>${t.n}/${settings().dailyGoal}</b>${t.n >= settings().dailyGoal ? ' ✅' : ''}</div>
     <p class="muted small" style="text-align:center;margin-top:8px">${t.n ? `Hoje estudaste <b>${t.n}</b> ${t.n === 1 ? 'cartão' : 'cartões'} em <b>${fmtDur(t.t)}</b>.` : 'Ainda não estudaste hoje.'} ${streak() ? `Sequência: <b>${streak()} ${streak() === 1 ? 'dia' : 'dias'}</b> 🔥` : ''}</p>
     <div class="panel" style="margin-top:12px"><div class="row" style="margin-bottom:8px"><b class="grow">Últimos 6 meses</b><span class="muted small">revisões por dia</span></div>${heatmap(182)}</div>`;
   $('#mk', v).onclick = createDeckDlg; $('#im', v).onclick = importDlg;
+  if ($('#shsync', v)) $('#shsync', v).onclick = async () => { await sheetSyncNow(); };
   $$('[data-open]', v).forEach(el => el.onclick = () => go('overview', { deck: el.dataset.open }));
   $$('[data-tog]', v).forEach(el => el.onclick = () => { UI.collapsed = UI.collapsed || {}; UI.collapsed[el.dataset.tog] = !UI.collapsed[el.dataset.tog]; saveUI(); render(); });
   $$('[data-gear]', v).forEach(el => el.onclick = () => deckMenu(el.dataset.gear));
@@ -1247,6 +1249,7 @@ function answer(ease) {
   if (settings().buryRelated) for (const s of cardsOfNote(c.nid)) if (s.id !== c.id && (s.s === 'new' || s.s === 'review') && !s.susp) { snapshot.siblings.push([s.id, s.bury]); s.bury = today(); }
   ST.undo.push(snapshot); if (ST.undo.length > 30) ST.undo.shift();
   touchCard(c); markDirty('meta'); markDirty('log_' + ym);
+  sheetQueue(c, ease, now);
   ST.count++;
   nextInSession(c.id);
 }
@@ -1265,6 +1268,7 @@ function undo() {
   for (const [sid, b] of u.siblings) if (S.cards[sid]) S.cards[sid].bury = b;
   if (u.note && S.notes[c.nid]) S.notes[c.nid].tags = u.note.tags;
   touchCard(c); markDirty('meta'); markDirty('log_' + u.logym);
+  sheetUnqueue(c);
   ST.card = c; ST.shown = false; ST.t0 = Date.now(); ST.q = buildQueue(ST.deck);
   drawCard($('#view'), S.decks[ST.deck]); toast('Desfeito');
 }
@@ -1668,7 +1672,10 @@ function resetCard(c) { Object.assign(c, { s: 'new', due: S.meta.pos++, ivl: 0, 
 function debounce(f, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; }
 
 /* ============================ estatísticas ============================ */
-function allDays() { const out = {}; for (const L of Object.values(S.logs)) Object.assign(out, L.days || {}); return out; }
+function allDays() { // estatísticas deste dispositivo + as dos outros dispositivos (somadas)
+  const out = {}; for (const L of Object.values(S.logs)) for (const [k, r] of Object.entries(L.days || {})) out[k] = Object.assign({}, r);
+  try { for (const e of Object.values(SH.lx || {})) for (const [k, r] of Object.entries(e.days || {})) { const o = out[k] = out[k] || {}; for (const f in r) o[f] = (o[f] || 0) + (+r[f] || 0); } } catch (e) { }
+  return out; }
 function statsToday() { const r = allDays()[dayKey(today())] || {}; return { n: r.n || 0, t: r.t || 0, a: r.a || 0, rv: r.rv || 0, ok: r.ok || 0, mrv: r.mrv || 0, mok: r.mok || 0 }; }
 function streak() {
   const D = allDays(); let td = today(), k = 0;
@@ -1759,6 +1766,225 @@ function viewStats(v) {
   $('#sdeck', v).onchange = e => { UI.statsDeck = e.target.value; saveUI(); VIEW.deck = e.target.value; render(); };
 }
 
+/* ============================ Google Sheets (sincronização) ============================ */
+/* A folha "Revisão Espaçada" é a fonte dos cartões; o Memo grava de volta Última Revisão, Avaliação, Estabilidade, Dificuldade e Histórico. */
+const LS_SHEET = 'memo.sheet';
+let SH = { url: '', token: '', last: 0, err: '', q: {}, h: {}, rts: {}, lx: {}, dev: '' };
+try { Object.assign(SH, JSON.parse(lsGet(LS_SHEET) || '{}')); } catch (e) { }
+if (!SH.dev) { SH.dev = 'd' + uid(); lsSet(LS_SHEET, JSON.stringify(SH)); }
+function saveSH() { lsSet(LS_SHEET, JSON.stringify(SH)); }
+const sheetOn = () => !!(SH.url && SH.token);
+const isoToDay = iso => Math.round(Date.parse(iso + 'T00:00:00Z') / DAYMS);
+const pad2 = n => String(n).padStart(2, '0');
+let shBusy = false, shPushTimer = null;
+
+async function sheetCall(payload) {
+  const res = await fetch(SH.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ token: SH.token }, payload)), redirect: 'follow' });
+  let j; try { j = JSON.parse(await res.text()); } catch (e) { throw new Error('Resposta inválida da folha — confirma que a implementação está como "Qualquer pessoa" e que o URL termina em /exec.'); }
+  if (!j.ok) throw new Error(j.error || 'Erro na folha');
+  return j;
+}
+/* regista uma revisão para enviar à folha */
+function sheetQueue(c, ease, ts) {
+  const n = S.notes[c.nid]; if (!n || !n.sid || !sheetOn()) return;
+  const e = SH.q[n.sid] = SH.q[n.sid] || { ev: [] };
+  e.ev.push([ts, ease]); saveSH();
+  clearTimeout(shPushTimer); shPushTimer = setTimeout(async () => { await sheetPush(true); kvSync(true); }, 20000);
+}
+function sheetUnqueue(c) { // desfazer: tira a última revisão ainda por enviar e volta a enviar o estado
+  const n = S.notes[c.nid]; if (!n || !n.sid || !SH.q[n.sid]) return;
+  SH.q[n.sid].ev.pop(); SH.q[n.sid].resend = true; saveSH();
+}
+async function sheetPush(quiet) {
+  if (!sheetOn() || shBusy) return;
+  const bySid = {}; for (const n of Object.values(S.notes)) if (n.sid) bySid[n.sid] = n;
+  const items = [], sent = {};
+  for (const [sid, e] of Object.entries(SH.q)) {
+    const n = bySid[sid], c = n && cardsOfNote(n.id)[0];
+    if (!c || !(c.fs > 0) || !c.last) { delete SH.q[sid]; continue; }
+    const hist = e.ev.map(([ts, g]) => { const d = new Date(ts); return pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + ' (' + g + ')'; });
+    const lastEase = e.ev.length ? e.ev[e.ev.length - 1][1] : (c.h && c.h.length ? c.h[c.h.length - 1][1] : 0);
+    items.push({ id: sid, last: dayKey(dayOf(c.last)), rating: lastEase, s: +c.fs.toFixed(2), d: +c.fd.toFixed(2), hist });
+    sent[sid] = e.ev.length;
+  }
+  if (!items.length) { saveSH(); return; }
+  shBusy = true;
+  try {
+    const r = await sheetCall({ action: 'push', items });
+    for (const [sid, k] of Object.entries(sent)) { const e = SH.q[sid]; if (!e) continue; e.ev = e.ev.slice(k); delete e.resend; if (!e.ev.length) delete SH.q[sid]; }
+    SH.err = ''; SH.last = Date.now(); saveSH();
+    if (!quiet) toast(`Enviado para a folha: ${r.written} ${r.written === 1 ? 'cartão' : 'cartões'}${r.skipped ? ` · ${r.skipped} já mais recentes na folha` : ''}`);
+  } catch (e) { SH.err = e.message || String(e); saveSH(); if (!quiet) toast('Não consegui enviar para a folha: ' + SH.err, 5000); }
+  finally { shBusy = false; }
+}
+function sheetImportState(c, row) {
+  const day = isoToDay(row.last), [y, m, d] = row.last.split('-').map(Number);
+  c.s = 'review'; c.fs = Math.max(0.1, row.s); c.fd = clampD(row.d || 5);
+  c.last = new Date(y, m - 1, d, 12).getTime();
+  c.ivl = Math.max(1, Math.round(c.fs)); c.due = day + c.ivl;
+  c.reps = Math.max(c.reps || 0, 1); c.step = 0; c.bury = 0;
+}
+async function sheetPull(quiet) {
+  if (!sheetOn() || shBusy) return;
+  shBusy = true;
+  try {
+    const r = await sheetCall({ action: 'pull' });
+    const bySid = {}; for (const n of Object.values(S.notes)) if (n.sid) bySid[n.sid] = n;
+    let nNew = 0, nUpd = 0, nState = 0;
+    for (const row of r.rows) {
+      if (!row.q || !row.a) continue;
+      const deckName = (row.deck || 'Folha').replace(/::/g, ' ');
+      let n = bySid[row.id];
+      if (!n) {
+        n = addNote({ did: ensureDeck(deckName), type: 'basic', f: [row.q, row.a], tags: [] });
+        n.sid = row.id; touchNote(n.id); nNew++;
+      } else {
+        const did = ensureDeck(deckName);
+        if (n.f[0] !== row.q || n.f[1] !== row.a || n.did !== did) { updateNote(n.id, { f: [row.q, row.a], did }); nUpd++; }
+      }
+      const c = cardsOfNote(n.id)[0];
+      if (c && row.last && row.s > 0 && !SH.q[row.id]) {
+        const sheetDay = isoToDay(row.last), memoDay = c.last ? dayOf(c.last) : null;
+        if (memoDay === null || sheetDay > memoDay) { sheetImportState(c, row); touchCard(c); nState++; }
+      }
+    }
+    if (nNew || nUpd || nState) markDirty('meta');
+    SH.err = ''; SH.last = Date.now(); saveSH();
+    if (!quiet || nNew) toast(`Folha atualizada: ${nNew} novos · ${nUpd} alterados · ${nState} com progresso da folha`);
+    if (['decks', 'overview', 'stats', 'browse'].includes(VIEW.name)) render();
+  } catch (e) { SH.err = e.message || String(e); saveSH(); if (!quiet) toast('Não consegui ler a folha: ' + SH.err, 5000); }
+  finally { shBusy = false; }
+}
+async function sheetSyncNow(quiet) { await sheetPush(true); await sheetPull(!!quiet); await sheetPush(true); await kvSync(!!quiet); }
+window.addEventListener('visibilitychange', () => {
+  if (!sheetOn()) return;
+  if (document.visibilityState === 'hidden') { if (Object.keys(SH.q).length) sheetPush(true); kvSync(true); }
+  else if (Date.now() - SH.last > 5 * MIN && !(VIEW.name === 'study' && ST && ST.card)) sheetSyncNow(true);
+});
+/* ---- o resto dos dados (definições, baralhos, cartões criados no Memo, estatísticas) ---- */
+/* Cada "documento" é uma chave → JSON guardada na folha "Memo (dados)". Detetamos alterações por hash e
+   comparamos com a data (ts) do que está na folha; as estatísticas de cada dispositivo são somadas. */
+const KV_LOCAL_ONLY = ['theme', 'cardSize', 'swipe']; // preferências de ecrã: ficam em cada dispositivo
+const kvHash = str => { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return h + ':' + str.length; };
+let kvApplying = false, kvTimer = null, kvBusy = false;
+function kvSoon() { try { if (kvApplying || !sheetOn()) return; clearTimeout(kvTimer); kvTimer = setTimeout(() => kvSync(true), 30000); } catch (e) { } }
+
+function kvBuild() {
+  const docs = {};
+  const st = Object.assign({}, S.meta.settings); KV_LOCAL_ONLY.forEach(k => delete st[k]);
+  docs['cfg'] = JSON.stringify({ settings: st, conf: S.meta.conf || {} });
+  for (const d of Object.values(S.decks)) docs['deck:' + d.name] = JSON.stringify({ desc: d.desc || '', conf: d.conf || null });
+  const med = new Set();
+  for (const n of Object.values(S.notes)) {
+    if (n.sid) continue; // os cartões da folha já vêm da própria folha
+    const dn = S.decks[n.did] ? S.decks[n.did].name : 'Predefinição';
+    docs['note:' + n.id] = JSON.stringify({ n: Object.assign({}, n, { did: undefined, dn }), cards: cardsOfNote(n.id) });
+    mediaIn(n).forEach(m => med.add(m));
+  }
+  for (const m of med) if (S.media[m] && S.media[m].length < 1.2e6) docs['media:' + m] = JSON.stringify({ d: S.media[m] });
+  for (const [ym, L] of Object.entries(S.logs)) docs['log:' + ym + ':' + SH.dev] = JSON.stringify(L);
+  return docs;
+}
+function kvMergeNote(a, b) { // a = local, b = remote: texto da nota mais recente; por cartão, o mais revisto
+  const nn = (b.n.m || 0) > (a.n.m || 0) ? b.n : a.n;
+  const cards = {}; for (const c of [...a.cards, ...b.cards]) { const o = cards[c.id]; if (!o || (c.last || 0) > (o.last || 0)) cards[c.id] = c; }
+  return { n: nn, cards: Object.values(cards) };
+}
+function kvApply(key, data) {
+  const o = JSON.parse(data);
+  if (key === 'cfg') {
+    const keep = {}; KV_LOCAL_ONLY.forEach(k => { if (S.meta.settings[k] !== undefined) keep[k] = S.meta.settings[k]; });
+    S.meta.settings = Object.assign({}, o.settings || {}, keep); S.meta.conf = o.conf || {}; markDirty('meta'); applyTheme();
+  } else if (key.startsWith('deck:')) {
+    const d = S.decks[ensureDeck(key.slice(5))]; d.desc = o.desc || ''; d.conf = o.conf || null; markDirty('decks');
+  } else if (key.startsWith('media:')) {
+    const id = key.slice(6); S.media[id] = o.d; markDirty('m_' + id);
+  } else if (key.startsWith('note:')) {
+    const id = key.slice(5), note = Object.assign({}, o.n, { did: ensureDeck(o.n.dn || 'Predefinição') }); delete note.dn;
+    const isNew = !S.notes[id];
+    if (!isNew) { for (const cid of IDX.cardsOf[id] || []) delete S.cards[cid]; }
+    S.notes[id] = note; IDX.cardsOf[id] = [];
+    if (isNew) assignChunk(id);
+    for (const c of o.cards || []) { S.cards[c.id] = c; IDX.cardsOf[id].push(c.id); }
+    touchNote(id);
+  }
+}
+async function kvSync(quiet) {
+  if (!sheetOn() || kvBusy) return;
+  kvBusy = true;
+  const st = { up: 0, down: 0 };
+  try {
+    const rl = await sheetCall({ action: 'kv', list: true });
+    const R = {}; for (const it of rl.list || []) R[it.key] = it.ts;
+    const L = kvBuild(), now = Date.now();
+    const push = [], pull = [], conflict = [], del = [], delLocal = [], pullLog = [], markSame = [];
+    const isNote = k => k.startsWith('note:');
+    for (const key of Object.keys(L)) {
+      const lh = kvHash(L[key]), known = SH.h[key], rts = R[key];
+      if (rts === undefined) {
+        if (known !== undefined && isNote(key) && lh === known) delLocal.push(key); // apagado noutro dispositivo
+        else push.push(key);
+      } else if (known === undefined) {
+        if (key.startsWith('log:') || key.startsWith('media:')) { if (key.startsWith('log:')) push.push(key); else markSame.push(key); }
+        else pull.push(key); // primeiro contacto: a versão da folha ganha
+      } else {
+        const lc = lh !== known, rc = rts > (SH.rts[key] || 0);
+        if (lc && rc) (isNote(key) ? conflict : push).push(key); else if (lc) push.push(key); else if (rc) pull.push(key);
+      }
+    }
+    for (const key of Object.keys(R)) {
+      if (L[key] !== undefined) continue;
+      if (key.startsWith('log:')) { if (!key.endsWith(':' + SH.dev) && R[key] > (SH.rts[key] || 0)) pullLog.push(key); }
+      else if (key.startsWith('media:')) { if (!S.media[key.slice(6)]) pull.push(key); }
+      else if (SH.h[key] !== undefined) { if (isNote(key) && R[key] <= (SH.rts[key] || 0)) del.push(key); else if (isNote(key)) pull.push(key); }
+      else pull.push(key);
+    }
+    const body = { action: 'kv', get: [...pull, ...conflict, ...pullLog], set: push.map(k => ({ key: k, ts: now, data: L[k] })), del };
+    let got = {};
+    if (body.get.length || body.set.length || body.del.length) got = (await sheetCall(body)).got || {};
+    kvApplying = true;
+    const applied = [];
+    try {
+      for (const key of pull) if (got[key]) { kvApply(key, got[key].data); SH.rts[key] = got[key].ts; applied.push(key); st.down++; }
+      for (const key of pullLog) if (got[key]) { try { SH.lx[key] = JSON.parse(got[key].data); } catch (e) { } SH.rts[key] = got[key].ts; st.down++; }
+      const again = [];
+      for (const key of conflict) if (got[key]) {
+        const merged = kvMergeNote(JSON.parse(L[key]), JSON.parse(got[key].data));
+        const data = JSON.stringify(merged); kvApply(key, data); applied.push(key); again.push({ key, ts: now + 1, data }); st.down++;
+      }
+      for (const key of delLocal) { deleteNotes([key.slice(5)]); delete SH.h[key]; delete SH.rts[key]; st.down++; }
+      if (again.length) await sheetCall({ action: 'kv', set: again });
+      for (const it of again) SH.rts[it.key] = it.ts;
+    } finally { kvApplying = false; }
+    const L2 = kvBuild();
+    for (const key of push) { SH.rts[key] = now; SH.h[key] = kvHash(L[key]); st.up++; }
+    for (const key of [...applied, ...markSame]) { if (L2[key] !== undefined) SH.h[key] = kvHash(L2[key]); if (R[key] !== undefined && SH.rts[key] === undefined) SH.rts[key] = R[key]; }
+    for (const key of conflict) if (L2[key] !== undefined) SH.h[key] = kvHash(L2[key]);
+    for (const key of del) { delete SH.h[key]; delete SH.rts[key]; st.up++; }
+    // chaves que já não existem localmente nem na folha deixam de ser seguidas
+    for (const key of Object.keys(SH.h)) if (L2[key] === undefined && R[key] === undefined && !push.includes(key)) { delete SH.h[key]; delete SH.rts[key]; }
+    SH.err = ''; SH.last = Date.now(); saveSH();
+    if (st.down) { if (['decks', 'overview', 'stats', 'browse', 'settings'].includes(VIEW.name)) render(); }
+    if (!quiet) toast(`Dados sincronizados: ${st.up} enviados · ${st.down} recebidos`);
+  } catch (e) { SH.err = e.message || String(e); saveSH(); if (!quiet) toast('Não consegui sincronizar os dados: ' + SH.err, 5000); }
+  finally { kvBusy = false; }
+}
+
+function sheetPanelHtml() {
+  const pend = Object.values(SH.q).reduce((a, e) => a + e.ev.length, 0);
+  return `<div class="panel" style="margin-top:12px"><h3 style="margin-top:0">Google Sheets</h3>
+    <p class="muted small" style="margin-top:0">Os cartões vêm da folha "Revisão Espaçada" e cada resposta é gravada de volta (Última Revisão, Avaliação, Estabilidade, Dificuldade, Histórico). Também sincroniza as estatísticas, o calendário, as definições, os baralhos e os cartões criados no Memo (numa folha à parte, "Memo (dados)"); o tema e o tamanho do texto ficam em cada dispositivo. Instalação em README.md → "Sincronizar com o Google Sheets". Só funciona a partir do GitHub Pages ou de um ficheiro local, não dentro do Claude.</p>
+    <div class="grid2"><div><label class="f">URL da implementação (termina em /exec)</label><input type="text" id="shurl" value="${esc(SH.url)}" style="width:100%" placeholder="https://script.google.com/macros/s/…/exec"></div>
+    <div><label class="f">Token</label><input type="password" id="shtok" value="${esc(SH.token)}" style="width:100%" autocomplete="off"></div></div>
+    <div class="row" style="margin-top:12px"><button class="btn primary" id="shsave">Guardar e atualizar</button><button class="btn" id="shnow">↻ Atualizar agora</button></div>
+    <p class="muted small" style="margin-bottom:0">${SH.last ? 'Última sincronização: ' + new Date(SH.last).toLocaleString('pt-PT') + '. ' : ''}${pend ? `Por enviar: ${pend} ${pend === 1 ? 'revisão' : 'revisões'}. ` : ''}${SH.err ? `<span style="color:var(--again)">Erro: ${esc(SH.err)}</span>` : ''}</p></div>`;
+}
+function sheetPanelWire(v) {
+  const b1 = $('#shsave', v), b2 = $('#shnow', v); if (!b1) return;
+  b1.onclick = async () => { SH.url = $('#shurl', v).value.trim(); SH.token = $('#shtok', v).value.trim(); saveSH(); await sheetSyncNow(); render(); };
+  b2.onclick = async () => { await sheetSyncNow(); render(); };
+}
+
 /* ============================ definições e dados ============================ */
 function viewSettings(v) {
   const st = settings(); const cf = Object.assign({}, DEF_CONF, S.meta.conf || {});
@@ -1787,6 +2013,7 @@ function viewSettings(v) {
     <div><label class="f">Ordem dos novos</label><select data-k="newOrder" style="width:100%"><option value="added">Pela ordem em que foram adicionados</option><option value="random">Aleatória</option></select></div>
     ${f('leech', 'Limite de sanguessuga (erros)', cf.leech)}
    </div><div class="row" style="margin-top:12px"><button class="btn primary" id="sv2">Guardar predefinições</button><button class="btn" id="rs2">Repor valores do Anki</button></div></div>
+   ${sheetPanelHtml()}
    <div class="panel" style="margin-top:12px"><h3 style="margin-top:0">Dados</h3>
     <p class="small" style="margin-top:0">${MODE === 'cloud' ? '☁︎ Os teus cartões ficam guardados na tua conta Claude e sincronizam entre dispositivos (computador, iPad…) quando abres esta página.' : '💾 Os teus cartões estão guardados apenas neste navegador. Faz cópias de segurança com regularidade.'}</p>
     <p class="muted small">${nN} notas · ${nC} cartões · ${nM} imagens · ${Object.keys(S.decks).length} baralhos</p>
@@ -1805,6 +2032,7 @@ function viewSettings(v) {
   };
   $('#sv2', v).onclick = () => { const c = readConf($('#gconf', v)); if (!c) return; S.meta.conf = c; markDirty('meta'); toast('Predefinições guardadas'); };
   $('#rs2', v).onclick = () => { S.meta.conf = {}; markDirty('meta'); render(); toast('Valores repostos'); };
+  sheetPanelWire(v);
   $('#exp', v).onclick = () => exportBackup();
   $('#imp', v).onclick = importDlg;
   $('#wipe', v).onclick = () => {
